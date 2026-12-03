@@ -13,6 +13,12 @@
       unit: '개',
       guide: '시작하면 10초 준비 후 2분간 진행 · 종료되면 개수를 입력하세요',
     },
+    squat: {
+      title: '스쿼트',
+      unit: '개',
+      guide: '시작하면 10초 준비 후 2분간 진행 · 종료되면 개수를 입력하세요',
+      noGrade: true,
+    },
   };
 
   function fmt(seconds) {
@@ -42,11 +48,12 @@
       el.innerHTML = `
         <div class="section-title">오늘 기록</div>
         ${logs.map((log) => {
-          const g = Util.countGradeLabel(type, log.total_sets);
+          const g = meta.noGrade ? null : Util.countGradeLabel(type, log.total_sets);
+          const gradeHtml = g ? ` · <span class="run-grade${g.pass ? '' : ' fail'}">${g.label}</span>` : '';
           return `
             <div class="rank-row" data-id="${log.id}">
               <div class="rank-info">
-                <div class="rank-time">${log.total_sets}${meta.unit} · <span class="run-grade${g.pass ? '' : ' fail'}">${g.label}</span></div>
+                <div class="rank-time">${log.total_sets}${meta.unit}${gradeHtml}</div>
                 <div class="rank-date">${Util.formatTimeOfDay(log.created_at)}</div>
               </div>
               <button class="rank-delete" data-id="${log.id}" title="삭제">${Icons.svg('trash')}</button>
@@ -86,21 +93,23 @@
           <div class="run-section">
             <div class="section-title">개수 입력</div>
             <input type="number" id="count-input" class="count-input" inputmode="numeric" min="0" placeholder="예: 45">
-            <div class="run-grade-preview" id="count-grade-preview"></div>
+            ${meta.noGrade ? '' : '<div class="run-grade-preview" id="count-grade-preview"></div>'}
           </div>
           <button class="btn btn-primary btn-lg btn-block" id="save-count-btn">저장</button>
         `;
         const countInput = el.querySelector('#count-input');
         const gradePreviewEl = el.querySelector('#count-grade-preview');
-        countInput.addEventListener('input', () => {
-          const count = parseInt(countInput.value, 10);
-          if (Number.isNaN(count)) {
-            gradePreviewEl.innerHTML = '';
-            return;
-          }
-          const g = Util.countGradeLabel(type, count);
-          gradePreviewEl.innerHTML = `<span class="run-grade${g.pass ? '' : ' fail'}">${g.label}</span>`;
-        });
+        if (gradePreviewEl) {
+          countInput.addEventListener('input', () => {
+            const count = parseInt(countInput.value, 10);
+            if (Number.isNaN(count)) {
+              gradePreviewEl.innerHTML = '';
+              return;
+            }
+            const g = Util.countGradeLabel(type, count);
+            gradePreviewEl.innerHTML = `<span class="run-grade${g.pass ? '' : ' fail'}">${g.label}</span>`;
+          });
+        }
         countInput.focus();
         el.querySelector('#save-count-btn').addEventListener('click', async () => {
           const count = parseInt(countInput.value, 10);
@@ -108,13 +117,13 @@
             Util.toast('개수를 입력해주세요.', { error: true });
             return;
           }
-          const g = Util.countGradeLabel(type, count);
+          const g = meta.noGrade ? null : Util.countGradeLabel(type, count);
           try {
             await Api.saveExercise(Util.todayStr(), count, EXERCISE_SECONDS, [], type);
             state = 'idle';
             renderControls(container);
             updateDisplay(container);
-            Util.toast(`${meta.title} 기록이 저장되었어요! (${g.label})`);
+            Util.toast(`${meta.title} 기록이 저장되었어요!${g ? ` (${g.label})` : ''}`);
             await refreshTodayLogs(container);
           } catch (e) {
             Util.toast(e.message || '저장 중 오류가 발생했습니다.', { error: true });
@@ -235,4 +244,5 @@
 
   makeScreen('pushup');
   makeScreen('situp');
+  makeScreen('squat');
 })();

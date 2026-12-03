@@ -49,6 +49,12 @@
         return `${log.total_sets}개 · <span class="run-grade${g.pass ? '' : ' fail'}">${g.label}</span>`;
       },
     },
+    squat: {
+      title: '스쿼트 기록',
+      backRoute: 'exercise-squat',
+      formatAgg: (agg) => `${agg.sets}개`,
+      formatSession: (log) => `${log.total_sets}개`,
+    },
   };
 
   let viewYear, viewMonth, currentType;

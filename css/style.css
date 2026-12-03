@@ -606,7 +606,7 @@ a { color: inherit; }
 .exercise-menu-card.accent-gold .exercise-menu-icon { color: var(--star); }
 .exercise-menu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .exercise-menu-title { font-size: 17px; font-weight: 500; color: var(--text); }
-.exercise-menu-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.exercise-menu-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; text-align: center; line-height: 1.5; }
 .exercise-menu-arrow { color: var(--text-faint); flex-shrink: 0; display: flex; }
 .exercise-menu-arrow .icon { width: 18px; height: 18px; }
 .exercise-menu-card.disabled {
