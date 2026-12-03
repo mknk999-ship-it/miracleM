@@ -215,7 +215,7 @@
             <h1>${meta.title}</h1>
             <span style="width:36px"></span>
           </div>
-          <div class="exercise-guide">${meta.guide}</div>
+          <div class="exercise-guide">${meta.guide.split(' · ').join('<br>')}</div>
           <div class="plank-display">
             <div class="plank-phase-badge" id="timed-badge"></div>
             <div class="plank-time" id="timed-time">${fmt(EXERCISE_SECONDS)}</div>

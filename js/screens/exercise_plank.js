@@ -242,7 +242,7 @@
           <h1>플랭크</h1>
           <span style="width:36px"></span>
         </div>
-        <div class="exercise-guide">시작하면 10초 준비 후 첫 세트 진행 · 1세트 = 플랭크(첫 세트 1분10초, 이후 1분) · 휴식 1분, 전체완료 전까지 반복</div>
+        <div class="exercise-guide">시작하면 10초 준비 후 첫 세트 진행<br>1세트 = 플랭크(첫 세트 1분10초, 이후 1분)<br>휴식 1분, 전체완료 전까지 반복</div>
         <div class="plank-display">
           <div class="plank-phase-badge" id="plank-badge"></div>
           <div class="plank-set-no" id="plank-set-no"></div>
