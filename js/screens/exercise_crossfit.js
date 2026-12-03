@@ -147,7 +147,7 @@
           <h1>크로스핏</h1>
           <button class="icon-btn" id="go-records" title="기록/랭킹">${Icons.svg('trophy')}</button>
         </div>
-        <div class="exercise-guide">1세트 = 푸쉬업 10 · 풀업 5 · 스쿼트 15</div>
+        <div class="exercise-guide">1세트 = 푸쉬업 10<br>풀업 5<br>스쿼트 15</div>
         <div class="stopwatch-display">
           <div class="stopwatch-time" id="stopwatch-time">00:00.00</div>
           <div class="stopwatch-sets" id="stopwatch-sets">0세트 완료</div>

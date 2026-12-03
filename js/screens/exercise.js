@@ -56,7 +56,7 @@
               <span class="exercise-menu-icon">${Icons.svg(m.icon)}</span>
               <span class="exercise-menu-text">
                 <span class="exercise-menu-title">${m.title}</span>
-                <span class="exercise-menu-sub">${m.sub.split(' · ').join('<br>')}</span>
+                <span class="exercise-menu-sub">${m.sub}</span>
               </span>
               <span class="exercise-menu-arrow">${Icons.svg('chevronRight')}</span>
             </button>
