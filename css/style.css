@@ -609,6 +609,20 @@ a { color: inherit; }
 .exercise-menu-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
 .exercise-menu-arrow { color: var(--text-faint); flex-shrink: 0; display: flex; }
 .exercise-menu-arrow .icon { width: 18px; height: 18px; }
+.exercise-menu-card.is-editing { cursor: default; }
+.exercise-menu-edit-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.exercise-menu-edit-actions button {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--text-muted);
+}
+.exercise-menu-edit-actions button .icon { width: 17px; height: 17px; }
+.exercise-menu-edit-actions button:active:not(:disabled) { background: var(--surface); color: var(--text); }
+.exercise-menu-edit-actions button:disabled { opacity: 0.25; }
 .exercise-menu-card.disabled {
   opacity: 0.5;
 }
