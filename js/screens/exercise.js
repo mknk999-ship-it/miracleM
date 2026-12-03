@@ -1,5 +1,5 @@
 (function () {
-  const MENU = [
+  const DEFAULT_MENU = [
     {
       route: 'exercise-crossfit',
       icon: 'dumbbell',
@@ -43,24 +43,134 @@
       sub: '10초 준비 · 2분 측정 · 개수 입력',
     },
   ];
+  const DEFAULT_ORDER = DEFAULT_MENU.map((m) => m.route);
+  const BY_ROUTE = Object.fromEntries(DEFAULT_MENU.map((m) => [m.route, m]));
+
+  let editMode = false;
+  let config = { order: DEFAULT_ORDER.slice(), titles: {} };
+
+  function normalizeConfig(raw) {
+    const storedOrder = Array.isArray(raw && raw.order) ? raw.order.filter((r) => BY_ROUTE[r]) : [];
+    const order = storedOrder.slice();
+    DEFAULT_ORDER.forEach((r) => { if (!order.includes(r)) order.push(r); });
+    const titles = (raw && raw.titles && typeof raw.titles === 'object') ? { ...raw.titles } : {};
+    return { order, titles };
+  }
+
+  function orderedMenu() {
+    return config.order.map((route) => {
+      const base = BY_ROUTE[route];
+      const customTitle = config.titles[route];
+      return { ...base, title: (customTitle && customTitle.trim()) ? customTitle.trim() : base.title };
+    });
+  }
+
+  async function persistConfig(container) {
+    try {
+      await Api.setExerciseMenuConfig(config);
+    } catch (e) {
+      Util.toast(e.message || '저장 중 오류가 발생했습니다.', { error: true });
+    }
+  }
+
+  function openRenameSheet(container, route, currentTitle) {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sheet-backdrop';
+    backdrop.innerHTML = `
+      <div class="sheet">
+        <h3>이름 수정</h3>
+        <input type="text" id="menu-rename-input" value="${Util.escapeHtml(currentTitle)}" maxlength="20"
+          style="width:100%;padding:14px;font-size:16px;margin-bottom:14px;">
+        <div class="sheet-actions">
+          <button class="btn" id="menu-rename-cancel">취소</button>
+          <button class="btn btn-primary" id="menu-rename-save">저장</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+    backdrop.querySelector('#menu-rename-cancel').addEventListener('click', () => backdrop.remove());
+
+    const input = backdrop.querySelector('#menu-rename-input');
+    input.focus();
+    input.select();
+
+    backdrop.querySelector('#menu-rename-save').addEventListener('click', async () => {
+      const value = input.value.trim();
+      const base = BY_ROUTE[route];
+      if (!value || value === base.title) {
+        delete config.titles[route];
+      } else {
+        config.titles[route] = value;
+      }
+      backdrop.remove();
+      renderMenu(container);
+      await persistConfig(container);
+    });
+  }
+
+  async function moveItem(container, route, direction) {
+    const idx = config.order.indexOf(route);
+    const newIdx = idx + direction;
+    if (newIdx < 0 || newIdx >= config.order.length) return;
+    const order = config.order;
+    [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
+    renderMenu(container);
+    await persistConfig(container);
+  }
+
+  function renderMenu(container) {
+    const listEl = container.querySelector('#exercise-menu-list');
+    const items = orderedMenu();
+
+    listEl.innerHTML = items.map((m, i) => `
+      <div class="exercise-menu-card accent-${m.accent}${editMode ? ' is-editing' : ''}" data-route="${m.route}">
+        <span class="exercise-menu-icon">${Icons.svg(m.icon)}</span>
+        <span class="exercise-menu-text">
+          <span class="exercise-menu-title">${Util.escapeHtml(m.title)}</span>
+          <span class="exercise-menu-sub">${m.sub}</span>
+        </span>
+        ${editMode ? `
+          <span class="exercise-menu-edit-actions">
+            <button class="icon-btn menu-edit-rename" data-route="${m.route}" title="이름 수정">${Icons.svg('edit')}</button>
+            <button class="icon-btn menu-edit-up" data-route="${m.route}" ${i === 0 ? 'disabled' : ''} title="위로 이동">${Icons.svg('chevronUp')}</button>
+            <button class="icon-btn menu-edit-down" data-route="${m.route}" ${i === items.length - 1 ? 'disabled' : ''} title="아래로 이동">${Icons.svg('chevronDown')}</button>
+          </span>
+        ` : `<span class="exercise-menu-arrow">${Icons.svg('chevronRight')}</span>`}
+      </div>
+    `).join('');
+
+    if (!editMode) {
+      listEl.querySelectorAll('.exercise-menu-card[data-route]').forEach((el) => {
+        el.addEventListener('click', () => Router.go(el.dataset.route));
+      });
+    } else {
+      listEl.querySelectorAll('.menu-edit-rename').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const route = btn.dataset.route;
+          const current = items.find((m) => m.route === route).title;
+          openRenameSheet(container, route, current);
+        });
+      });
+      listEl.querySelectorAll('.menu-edit-up').forEach((btn) => {
+        btn.addEventListener('click', () => moveItem(container, btn.dataset.route, -1));
+      });
+      listEl.querySelectorAll('.menu-edit-down').forEach((btn) => {
+        btn.addEventListener('click', () => moveItem(container, btn.dataset.route, 1));
+      });
+    }
+  }
 
   async function render(container) {
+    editMode = false;
     container.innerHTML = `
       <div class="screen">
         <div class="topbar">
           <h1>운동</h1>
+          <button class="text-link" id="edit-toggle">편집</button>
         </div>
         <div class="exercise-menu">
-          ${MENU.map((m) => `
-            <button class="exercise-menu-card accent-${m.accent}" data-route="${m.route}">
-              <span class="exercise-menu-icon">${Icons.svg(m.icon)}</span>
-              <span class="exercise-menu-text">
-                <span class="exercise-menu-title">${m.title}</span>
-                <span class="exercise-menu-sub">${m.sub}</span>
-              </span>
-              <span class="exercise-menu-arrow">${Icons.svg('chevronRight')}</span>
-            </button>
-          `).join('')}
+          <div class="exercise-menu" id="exercise-menu-list"></div>
           <div class="exercise-menu-card disabled">
             <span class="exercise-menu-icon">${Icons.svg('plus')}</span>
             <span class="exercise-menu-text">
@@ -71,9 +181,23 @@
         </div>
       </div>
     `;
-    container.querySelectorAll('.exercise-menu-card[data-route]').forEach((btn) => {
-      btn.addEventListener('click', () => Router.go(btn.dataset.route));
+
+    let raw = null;
+    try {
+      raw = await Api.getExerciseMenuConfig();
+    } catch (e) {
+      // 설정 조회 실패 시 기본 순서/이름을 사용
+    }
+    config = normalizeConfig(raw);
+
+    const editBtn = container.querySelector('#edit-toggle');
+    editBtn.addEventListener('click', () => {
+      editMode = !editMode;
+      editBtn.textContent = editMode ? '완료' : '편집';
+      renderMenu(container);
     });
+
+    renderMenu(container);
   }
 
   Router.register('exercise', render);

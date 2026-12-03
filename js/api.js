@@ -166,5 +166,11 @@
     deleteNote(id) {
       return rpc('daily_delete_note', { p_id: id });
     },
+    getExerciseMenuConfig() {
+      return rpc('daily_get_exercise_menu_config', {});
+    },
+    setExerciseMenuConfig(config) {
+      return rpc('daily_set_exercise_menu_config', { p_config: config });
+    },
   };
 })();

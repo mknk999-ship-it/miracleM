@@ -827,6 +827,40 @@ begin
 end;
 $$;
 
+-- 5-19. 운동 메뉴 설정 조회 (카드 순서 + 이름 수정 내용을 daily_settings에 JSON으로 저장)
+create or replace function daily_get_exercise_menu_config(p_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_value text;
+begin
+  perform daily_verify_pin(p_pin);
+  select value into v_value from daily_settings where key = 'exercise_menu_config';
+  if v_value is null then
+    return null;
+  end if;
+  return v_value::jsonb;
+end;
+$$;
+
+-- 5-20. 운동 메뉴 설정 저장
+create or replace function daily_set_exercise_menu_config(p_pin text, p_config jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform daily_verify_pin(p_pin);
+  insert into daily_settings (key, value)
+  values ('exercise_menu_config', p_config::text)
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+end;
+$$;
+
 
 -- ----------------------------------------------------------------------------
 -- 6. 함수 실행 권한 부여
@@ -860,6 +894,8 @@ grant execute on function daily_list_exercise_logs_month(text, int, int, text) t
 grant execute on function daily_list_notes(text) to anon;
 grant execute on function daily_upsert_note(text, bigint, text, boolean, boolean) to anon;
 grant execute on function daily_delete_note(text, bigint) to anon;
+grant execute on function daily_get_exercise_menu_config(text) to anon;
+grant execute on function daily_set_exercise_menu_config(text, jsonb) to anon;
 
 -- ============================================================================
 -- 끝. 여기까지 실행하면 앱을 바로 사용할 수 있습니다.
