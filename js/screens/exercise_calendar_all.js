@@ -1,14 +1,24 @@
 (function () {
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   const TYPE_LABELS = {
-    crossfit: { label: '크로스핏', icon: 'dumbbell' },
-    plank: { label: '플랭크', icon: 'hourglass' },
-    running: { label: '달리기', icon: 'shoe' },
-    pushup: { label: '푸쉬업', icon: 'pushup' },
-    situp: { label: '윗몸일으키기', icon: 'situp' },
-    squat: { label: '스쿼트', icon: 'squat' },
+    crossfit: { label: '크로스핏', initial: '크', unit: 'sets' },
+    plank: { label: '플랭크', initial: '플', unit: 'sets' },
+    running: { label: '달리기', initial: '달', unit: 'km' },
+    pushup: { label: '푸쉬업', initial: '푸', unit: 'count' },
+    situp: { label: '윗몸일으키기', initial: '윗', unit: 'count' },
+    squat: { label: '스쿼트', initial: '스', unit: 'count' },
   };
   const TYPES = Object.keys(TYPE_LABELS);
+
+  function dayBadgeText(type, logsOfType) {
+    const info = TYPE_LABELS[type];
+    if (info.unit === 'km') {
+      const distance = logsOfType.reduce((sum, l) => sum + Number(l.distance_km || 0), 0);
+      return `${info.initial} ${distance.toFixed(1)}km`;
+    }
+    const total = logsOfType.reduce((sum, l) => sum + Number(l.total_sets || 0), 0);
+    return info.unit === 'sets' ? `${info.initial} x${total}` : `${info.initial} ${total}`;
+  }
 
   let viewYear, viewMonth;
 
@@ -52,10 +62,11 @@
       const isToday = dateStr === todayStr;
       const logs = byDate.get(dateStr);
       const typesToday = logs ? [...new Set(logs.map((l) => l._type))] : [];
+      const badges = typesToday.map((t) => dayBadgeText(t, logs.filter((l) => l._type === t)));
       html += `
         <button class="diary-cal-day${isToday ? ' today' : ''}${logs ? ' has-entry' : ''}" data-date="${dateStr}">
           <span class="diary-cal-day-num">${d}</span>
-          ${typesToday.length ? `<span class="excal-day-icons">${typesToday.map((t) => Icons.svg(TYPE_LABELS[t].icon)).join('')}</span>` : ''}
+          ${badges.length ? `<span class="excal-day-badges">${badges.map((b) => `<span class="excal-badge">${b}</span>`).join('')}</span>` : ''}
         </button>`;
     }
     return html;
@@ -74,7 +85,7 @@
             const typeInfo = TYPE_LABELS[log._type];
             return `
               <div class="rank-row" data-id="${log.id}">
-                <span class="excal-type-icon">${Icons.svg(typeInfo.icon)}</span>
+                <span class="excal-type-badge">${typeInfo.initial}</span>
                 <div class="rank-info">
                   <div class="rank-time">${typeInfo.label} · ${meta.formatSession(log)}</div>
                   <div class="rank-date">${Util.formatTimeOfDay(log.created_at)}</div>
