@@ -38,10 +38,11 @@
     return html;
   }
 
-  function openDayDetailSheet(dateStr, data) {
+  function openDayDetailSheet(container, dateStr, data) {
     const diaryDone = data.diary_dates.includes(dateStr);
-    const scriptureDone = data.scripture_dates.includes(dateStr);
+    let scriptureDone = data.scripture_dates.includes(dateStr);
     const exerciseDone = data.exercise_dates.includes(dateStr);
+    let changed = false;
     const statusRow = (label, done) => `
       <div class="field-row">
         <span>${label}</span>
@@ -54,16 +55,40 @@
       <div class="sheet">
         <h3>${Util.formatDateLabel(dateStr)}</h3>
         ${statusRow('일기', diaryDone)}
-        ${statusRow('말씀', scriptureDone)}
+        <div class="field-row">
+          <span>말씀</span>
+          <span style="display:flex;align-items:center;gap:10px;">
+            <span class="${scriptureDone ? 'status-done' : 'status-undone'}" id="scripture-status-text">${scriptureDone ? '완료' : '미완료'}</span>
+            <button class="text-link" id="scripture-toggle-btn">수정</button>
+          </span>
+        </div>
         ${statusRow('운동', exerciseDone)}
+        <div class="hint-text">말씀은 미스바 연동으로 자동 표시되지만, 누락되었다면 여기서 직접 수정할 수 있어요</div>
         <div class="sheet-actions">
           <button class="btn btn-block" id="day-detail-close">닫기</button>
         </div>
       </div>
     `;
     document.body.appendChild(backdrop);
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
-    backdrop.querySelector('#day-detail-close').addEventListener('click', () => backdrop.remove());
+
+    function closeAndMaybeRefresh() {
+      backdrop.remove();
+      if (changed) loadAndRender(container);
+    }
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeAndMaybeRefresh(); });
+    backdrop.querySelector('#day-detail-close').addEventListener('click', closeAndMaybeRefresh);
+
+    backdrop.querySelector('#scripture-toggle-btn').addEventListener('click', async () => {
+      try {
+        scriptureDone = await Api.toggleScripture(dateStr);
+        changed = true;
+        const statusEl = backdrop.querySelector('#scripture-status-text');
+        statusEl.textContent = scriptureDone ? '완료' : '미완료';
+        statusEl.className = scriptureDone ? 'status-done' : 'status-undone';
+      } catch (e) {
+        Util.toast(e.message || '수정 중 오류가 발생했습니다.', { error: true });
+      }
+    });
   }
 
   async function loadAndRender(container) {
@@ -121,7 +146,7 @@
     });
 
     container.querySelectorAll('.cal-day[data-date]').forEach((el) => {
-      el.addEventListener('click', () => openDayDetailSheet(el.dataset.date, data));
+      el.addEventListener('click', () => openDayDetailSheet(container, el.dataset.date, data));
     });
   }
 
