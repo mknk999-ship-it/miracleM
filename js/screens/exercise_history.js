@@ -202,4 +202,5 @@
   }
 
   Router.register('exercise-history', render);
+  window.ExerciseTypeMeta = TYPE_META;
 })();

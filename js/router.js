@@ -1,9 +1,9 @@
 (function () {
   const routes = {};
-  const NAV_ROUTES = ['home', 'morning', 'exercise', 'diary', 'notes'];
+  const NAV_ROUTES = ['home', 'exercise-calendar', 'exercise', 'diary', 'notes'];
   const NAV_META = {
     home: { icon: 'home', label: '홈' },
-    morning: { icon: 'sunrise', label: '아침' },
+    'exercise-calendar': { icon: 'calendar', label: '운동달력' },
     exercise: { icon: 'timer', label: '운동' },
     diary: { icon: 'book', label: '일기' },
     notes: { icon: 'pin', label: '메모' },

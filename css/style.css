@@ -1012,6 +1012,27 @@ a { color: inherit; }
 .diary-cal-day.has-entry .diary-cal-day-num { color: var(--text); }
 .diary-cal-day.has-prayer { border: 1.5px solid var(--text); }
 .exercise-history-grid .diary-cal-day { aspect-ratio: 0.58; }
+.excal-day-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: center;
+  margin-top: 2px;
+}
+.excal-day-icons .icon { width: 12px; height: 12px; color: var(--text-muted); }
+.excal-type-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.excal-type-icon .icon { width: 18px; height: 18px; }
 .diary-cal-preview {
   font-size: 10px;
   line-height: 1.35;
