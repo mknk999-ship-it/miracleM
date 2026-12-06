@@ -272,6 +272,7 @@ declare
   v_last_updated timestamptz;
   v_marked boolean := false;
   v_mark_date date;
+  v_should_mark boolean;
 begin
   perform daily_verify_pin(p_pin);
 
@@ -284,14 +285,20 @@ begin
 
   select value::timestamptz into v_last_updated from daily_settings where key = 'mizpah_scripture_last_updated_at';
 
-  if v_current_total > v_last_total
+  -- 미스바는 매주 마감될 때 total을 0으로 초기화한다. 이때는 current < last가
+  -- 되어 "증가"로 감지되지 않는데, 이미 이번 주(초기화 이후)에 읽은 기록이
+  -- 있다면(current_total > 0) 그것도 증가로 간주해 반영한다.
+  v_should_mark := v_current_total > v_last_total
+    or (v_current_total < v_last_total and v_current_total > 0);
+
+  if v_should_mark
      and v_current_updated is not null
      and (v_last_updated is null or v_current_updated > v_last_updated) then
     v_mark_date := (v_current_updated at time zone 'Asia/Seoul')::date;
     insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, '세훈')
     on conflict (mark_date, user_name) do nothing;
     v_marked := true;
-  elsif v_current_total > v_last_total then
+  elsif v_should_mark then
     -- updated_at을 알 수 없는 경우에 한해서만 앱을 연 날짜로 대체 표시한다.
     v_mark_date := p_date;
     insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, '세훈')
