@@ -270,6 +270,7 @@ declare
   v_current_updated timestamptz;
   v_last_total numeric;
   v_last_updated timestamptz;
+  v_effective_last_total numeric;
   v_marked boolean := false;
   v_mark_date date;
 begin
@@ -284,14 +285,25 @@ begin
 
   select value::timestamptz into v_last_updated from daily_settings where key = 'mizpah_scripture_last_updated_at';
 
-  if v_current_total > v_last_total
+  -- 미스바의 total은 "이번 주 마감하고 초기화"를 누르면 다시 0으로 리셋되는 주간 카운터다.
+  -- 그래서 지난 확인 시점보다 total이 줄었다면(리셋이 일어났다면) 비교 기준선을
+  -- 0으로 재설정해야, 리셋 이후 새로 읽은 분량을 정상적으로 증가로 인식한다.
+  -- (기준선을 그대로 두면 리셋 전 더 컸던 값과 비교하게 되어 그 주의 첫 읽음이
+  --  영구히 감지되지 않고 묻히는 문제가 있었다.)
+  if v_current_total < v_last_total then
+    v_effective_last_total := 0;
+  else
+    v_effective_last_total := v_last_total;
+  end if;
+
+  if v_current_total > v_effective_last_total
      and v_current_updated is not null
      and (v_last_updated is null or v_current_updated > v_last_updated) then
     v_mark_date := (v_current_updated at time zone 'Asia/Seoul')::date;
     insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, '세훈')
     on conflict (mark_date, user_name) do nothing;
     v_marked := true;
-  elsif v_current_total > v_last_total then
+  elsif v_current_total > v_effective_last_total then
     -- updated_at을 알 수 없는 경우에 한해서만 앱을 연 날짜로 대체 표시한다.
     v_mark_date := p_date;
     insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, '세훈')
