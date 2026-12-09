@@ -55,6 +55,12 @@
       formatAgg: (agg) => `${agg.sets}개`,
       formatSession: (log) => `${log.total_sets}개`,
     },
+    hang: {
+      title: '매달리기 기록',
+      backRoute: 'exercise-hang',
+      formatAgg: (agg) => `${agg.sets}세트<br>최장 ${Util.formatDuration(agg.maxSeconds)}`,
+      formatSession: (log) => `최장 ${Util.formatDuration(log.total_seconds)} · ${log.total_sets}세트`,
+    },
   };
 
   let viewYear, viewMonth, currentType;
@@ -66,10 +72,11 @@
   function aggregateByDate(logs) {
     const map = new Map();
     logs.forEach((log) => {
-      const cur = map.get(log.log_date) || { sets: 0, seconds: 0, distance: 0 };
+      const cur = map.get(log.log_date) || { sets: 0, seconds: 0, distance: 0, maxSeconds: 0 };
       cur.sets += log.total_sets;
       cur.seconds += Number(log.total_seconds);
       cur.distance += Number(log.distance_km || 0);
+      cur.maxSeconds = Math.max(cur.maxSeconds, Number(log.total_seconds));
       map.set(log.log_date, cur);
     });
     return map;

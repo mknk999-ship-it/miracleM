@@ -42,6 +42,13 @@
       title: '스쿼트',
       sub: '10초 준비 · 2분 측정 · 개수 입력',
     },
+    {
+      route: 'exercise-hang',
+      icon: 'hang',
+      accent: 'plain',
+      title: '매달리기',
+      sub: '버틴 시간 기록 · 30초 휴식 반복',
+    },
   ];
   const DEFAULT_ORDER = DEFAULT_MENU.map((m) => m.route);
   const BY_ROUTE = Object.fromEntries(DEFAULT_MENU.map((m) => [m.route, m]));
