@@ -164,7 +164,7 @@
     backdrop.className = 'result-modal-backdrop';
     backdrop.innerHTML = `
       <div class="result-modal">
-        <div class="result-rank">${Icons.svg('hourglass')} 매달리기 완료</div>
+        <div class="result-rank">${Icons.svg('hang')} 매달리기 완료</div>
         <div class="result-sub">수고하셨어요!</div>
         <div class="result-stats">
           <div>${Util.formatDuration(bestHold)}<span>최장 기록</span></div>

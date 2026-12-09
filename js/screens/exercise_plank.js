@@ -173,7 +173,7 @@
     backdrop.className = 'result-modal-backdrop';
     backdrop.innerHTML = `
       <div class="result-modal">
-        <div class="result-rank">${Icons.svg('hourglass')} 플랭크 완료</div>
+        <div class="result-rank">${Icons.svg('plank')} 플랭크 완료</div>
         <div class="result-sub">수고하셨어요!</div>
         <div class="result-stats">
           <div>${totalSets}<span>세트</span></div>
