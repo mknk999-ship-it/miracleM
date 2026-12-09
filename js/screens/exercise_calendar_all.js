@@ -7,6 +7,7 @@
     pushup: { label: '푸쉬업', initial: '푸', unit: 'count' },
     situp: { label: '윗몸일으키기', initial: '윗', unit: 'count' },
     squat: { label: '스쿼트', initial: '스', unit: 'count' },
+    hang: { label: '매달리기', initial: '메', unit: 'sets' },
   };
   const TYPES = Object.keys(TYPE_LABELS);
 
