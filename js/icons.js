@@ -72,62 +72,76 @@
       'M16 3v3.2',
       'M3.5 9.5h17',
     ],
-    dumbbell: [
-      'M4.5 9v6',
-      'M6.5 7.5v9',
-      'M6.5 12h11',
-      'M17.5 7.5v9',
-      'M19.5 9v6',
-    ],
     check: [
       'M4.5 12.5l5 5L19.5 7',
     ],
     shoe: [
       'M3.5 17h15a2 2 0 0 0 2-2.2c-.15-1.3-1.1-2-2.6-2.6-2-.8-3.3-1.9-4.3-3.6-.4-.7-1.2-1-2-.7l-3.6 1.4c-.7.3-1.1 1-1.1 1.7v3a2.5 2.5 0 0 1-2.5 2.5h-.9a1 1 0 0 1-1-1v-1.7',
     ],
-    pushup: [
-      'M18 4.3a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z',
-      'M16.6 6.6 9 10.8',
-      'M9 10.8 3 13',
-      'M16.6 6.6 15 9.8 13 12.5',
-    ],
-    plank: [
-      'M18 9a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z',
-      'M16.5 9.9 9 11.5',
-      'M9 11.5 3 12.5',
-      'M16.5 9.9 15.3 12 11.8 12.3',
-    ],
-    situp: [
-      'M3 18 7.5 11.5',
-      'M7.5 11.5 12 18',
-      'M12 18 10 11',
-      'M9.8 9.7a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z',
-    ],
-    squat: [
-      'M12 3.6a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z',
-      'M12 6.2v4',
-      'M12 7.3l3.8-1',
-      'M12 10.2l-2.7 3-.8 5.3',
-      'M12 10.2l2.7 3 .8 5.3',
-      'M8.5 18.5h2',
-    ],
-    hang: [
-      'M4.5 5.5h15',
-      'M12 6.3a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z',
-      'M9.3 7.3 11 8.9',
-      'M14.7 7.3 13 8.9',
-      'M12 9.5v4.5',
-      'M12 14l-2.2 5.7',
-      'M12 14l2.2 5.7',
-    ],
-    running: [
-      'M15 4a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z',
-      'M14.5 6.6 11.3 11',
-      'M12.3 7.3 16 9.2',
-      'M12.3 7.3 8.3 6.2',
-      'M11.3 11 13.5 13.7 12 18',
-      'M11.3 11 7.6 12.8 5.2 10.5',
-    ],
+    dumbbell: {
+      vb: '10 26 76 44',
+      w: 4.6,
+      shapes: [
+        'M13 48h8m10 0h34m10 0h8',
+        { rect: [21, 35, 10, 26, 4] },
+        { rect: [65, 35, 10, 26, 4] },
+        { d: 'M35 29v38m26-38v38', w: 3.2 },
+      ],
+    },
+    pushup: {
+      vb: '10 21 74 51',
+      w: 4.6,
+      shapes: [
+        { circle: [75, 30, 5.7] },
+        'M15 62l4-7 22-9 22-9a4 4 0 0 1 5.3 4L69 62h9',
+        { d: 'M13 69h10m41 0h16', w: 3.2 },
+      ],
+    },
+    plank: {
+      vb: '10 26 75 46',
+      w: 4.6,
+      shapes: [
+        { circle: [74, 35, 5.7] },
+        'M15 62l3-8 23-4 21-5a5 5 0 0 1 6 5l-1 12h13',
+        { d: 'M13 69h10m38 0h21', w: 3.2 },
+      ],
+    },
+    situp: {
+      vb: '19 25 67 52',
+      w: 4.6,
+      shapes: [
+        { circle: [28, 34, 6] },
+        'M25 45l15 19c2 3 6 4 9 0l13-15 10 18h9M31 51l12-4 9-7',
+        { d: 'M34 74h18m18 0h13', w: 3.2 },
+      ],
+    },
+    squat: {
+      vb: '22 16 57 69',
+      w: 4.6,
+      shapes: [
+        { circle: [49, 25, 6] },
+        'M26 60l15-22a6 6 0 0 1 6-2l23 8h6M26 60a4 4 0 0 0 5 6l20-9-6 18h13',
+        { d: 'M40 82h20M70 44h6', w: 3.2 },
+      ],
+    },
+    hang: {
+      vb: '13 16 70 65',
+      w: 4.6,
+      shapes: [
+        { d: 'M16 19h64', w: 3.2 },
+        { circle: [48, 37, 5.5] },
+        'M33 19l2 21 8 10v14l-2 14m22-59-2 21-8 10v14l2 14m-12-15h10M39 45l4 5h10l4-5',
+      ],
+    },
+    running: {
+      vb: '13 14 65 65',
+      w: 4.6,
+      shapes: [
+        { circle: [61, 23, 5.8] },
+        'M43 55l12-21m-1 1 9 13 12-8m-22-4-14-3-9 12M43 55l18 8 5 13M43 55l-9 15-16 4',
+        { d: 'M16 52h12m-8-11h5', w: 3.2 },
+      ],
+    },
     hourglass: [
       'M6.5 3.5h11',
       'M6.5 20.5h11',
@@ -136,11 +150,32 @@
     ],
   };
 
+  function shapeTag(shape, baseWidth) {
+    if (typeof shape === 'string') {
+      return `<path d="${shape}" stroke-width="${baseWidth}"/>`;
+    }
+    if (shape.circle) {
+      const [cx, cy, r] = shape.circle;
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" stroke-width="${shape.w || baseWidth}"/>`;
+    }
+    if (shape.rect) {
+      const [x, y, w, h, rx] = shape.rect;
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx || 0}" stroke-width="${shape.w || baseWidth}"/>`;
+    }
+    return `<path d="${shape.d}" stroke-width="${shape.w || baseWidth}"/>`;
+  }
+
   function svg(name, className) {
-    const paths = ICONS[name];
-    if (!paths) return '';
-    const pathTags = paths.map((d) => `<path d="${d}"/>`).join('');
-    return `<svg class="icon${className ? ' ' + className : ''}" ${ATTRS}>${pathTags}</svg>`;
+    const icon = ICONS[name];
+    if (!icon) return '';
+    if (Array.isArray(icon)) {
+      const pathTags = icon.map((d) => `<path d="${d}"/>`).join('');
+      return `<svg class="icon${className ? ' ' + className : ''}" ${ATTRS}>${pathTags}</svg>`;
+    }
+    const vb = icon.vb || '0 0 24 24';
+    const baseWidth = icon.w || 1.6;
+    const shapeTags = icon.shapes.map((s) => shapeTag(s, baseWidth)).join('');
+    return `<svg class="icon${className ? ' ' + className : ''}" viewBox="${vb}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${shapeTags}</svg>`;
   }
 
   window.Icons = { svg };
