@@ -12,7 +12,7 @@
     return `<span class="mark-tab${size ? ' ' + size : ''}">${stars}</span>`;
   }
 
-  function buildDayCells(y, m, data, todayStr) {
+  function buildDayCells(y, m, data, todayStr, runningSet) {
     const firstDay = new Date(y, m - 1, 1);
     const startOffset = firstDay.getDay();
     const daysInMonth = new Date(y, m, 0).getDate();
@@ -29,8 +29,9 @@
       const isToday = dateStr === todayStr;
       const count = [diarySet.has(dateStr), scriptureSet.has(dateStr), exerciseSet.has(dateStr)]
         .filter(Boolean).length;
+      const ranDay = runningSet.has(dateStr);
       html += `
-        <button class="cal-day${isToday ? ' today' : ''}" data-date="${dateStr}">
+        <button class="cal-day${isToday ? ' today' : ''}${ranDay ? ' has-running' : ''}" data-date="${dateStr}">
           <span class="day-num">${d}</span>
           <span class="marks">${rankBadge(count)}</span>
         </button>`;
@@ -99,6 +100,13 @@
       // 미스바 연동 실패해도 달력 자체는 그대로 보여준다
     }
     const data = await Api.getCalendarMonth(viewYear, viewMonth);
+    let runningLogs = [];
+    try {
+      runningLogs = await Api.listExerciseLogsMonth(viewYear, viewMonth, 'running');
+    } catch (e) {
+      // 달리기 강조 표시 실패해도 달력 자체는 그대로 보여준다
+    }
+    const runningSet = new Set(runningLogs.map((l) => l.log_date));
     const diaryDoneToday = data.diary_dates.includes(todayStr);
     const scriptureDoneToday = data.scripture_dates.includes(todayStr);
     const exerciseDoneToday = data.exercise_dates.includes(todayStr);
@@ -123,7 +131,7 @@
         </div>
         <div class="calendar-grid">
           ${WEEKDAYS.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
-          ${buildDayCells(viewYear, viewMonth, data, todayStr)}
+          ${buildDayCells(viewYear, viewMonth, data, todayStr, runningSet)}
         </div>
         <div class="hint-text">일기 · 말씀 · 운동 중 완료한 개수만큼 계급장이 올라가요<br>말씀은 미스바 앱에서 읽음을 기록하면 자동으로 표시돼요</div>
         <div class="month-stats">
