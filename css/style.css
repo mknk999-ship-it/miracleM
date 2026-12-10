@@ -444,6 +444,9 @@ a { color: inherit; }
   filter: drop-shadow(0 0.5px 0.5px rgba(0, 0, 0, 0.7));
 }
 .mark-tab.lg .mark-star { width: 8px; height: 8px; }
+.cal-day.has-running .mark-star {
+  background: linear-gradient(155deg, #f0b4b4 0%, var(--danger) 50%, #7a3333 100%);
+}
 
 .calendar-grid {
   display: grid;
