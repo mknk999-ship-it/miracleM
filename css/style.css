@@ -488,6 +488,7 @@ a { color: inherit; }
   gap: 10px;
   margin-top: 20px;
 }
+.fasting-cta { margin-top: 14px; }
 .stat-card {
   flex: 1;
   background: var(--surface);

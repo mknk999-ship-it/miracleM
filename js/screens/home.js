@@ -16,9 +16,9 @@
     const firstDay = new Date(y, m - 1, 1);
     const startOffset = firstDay.getDay();
     const daysInMonth = new Date(y, m, 0).getDate();
-    const diarySet = new Set(data.diary_dates);
     const exerciseSet = new Set(data.exercise_dates);
     const scriptureSet = new Set(data.scripture_dates);
+    const fastingSet = new Set(data.fasting_dates);
 
     let html = '';
     for (let i = 0; i < startOffset; i++) {
@@ -27,7 +27,7 @@
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${y}-${Util.pad(m)}-${Util.pad(d)}`;
       const isToday = dateStr === todayStr;
-      const count = [diarySet.has(dateStr), scriptureSet.has(dateStr), exerciseSet.has(dateStr)]
+      const count = [scriptureSet.has(dateStr), exerciseSet.has(dateStr), fastingSet.has(dateStr)]
         .filter(Boolean).length;
       const ranDay = runningSet.has(dateStr);
       html += `
@@ -40,14 +40,22 @@
   }
 
   function openDayDetailSheet(container, dateStr, data) {
-    const diaryDone = data.diary_dates.includes(dateStr);
     let scriptureDone = data.scripture_dates.includes(dateStr);
     const exerciseDone = data.exercise_dates.includes(dateStr);
+    let fastingDone = data.fasting_dates.includes(dateStr);
     let changed = false;
     const statusRow = (label, done) => `
       <div class="field-row">
         <span>${label}</span>
         <span class="${done ? 'status-done' : 'status-undone'}">${done ? '완료' : '미완료'}</span>
+      </div>`;
+    const toggleRow = (label, done, id) => `
+      <div class="field-row">
+        <span>${label}</span>
+        <span style="display:flex;align-items:center;gap:10px;">
+          <span class="${done ? 'status-done' : 'status-undone'}" id="${id}-status-text">${done ? '완료' : '미완료'}</span>
+          <button class="text-link" id="${id}-toggle-btn">수정</button>
+        </span>
       </div>`;
 
     const backdrop = document.createElement('div');
@@ -55,15 +63,9 @@
     backdrop.innerHTML = `
       <div class="sheet">
         <h3>${Util.formatDateLabel(dateStr)}</h3>
-        ${statusRow('일기', diaryDone)}
-        <div class="field-row">
-          <span>말씀</span>
-          <span style="display:flex;align-items:center;gap:10px;">
-            <span class="${scriptureDone ? 'status-done' : 'status-undone'}" id="scripture-status-text">${scriptureDone ? '완료' : '미완료'}</span>
-            <button class="text-link" id="scripture-toggle-btn">수정</button>
-          </span>
-        </div>
+        ${toggleRow('말씀', scriptureDone, 'scripture')}
         ${statusRow('운동', exerciseDone)}
+        ${toggleRow('금식', fastingDone, 'fasting')}
         <div class="hint-text">말씀은 미스바 연동으로 자동 표시되지만, 누락되었다면 여기서 직접 수정할 수 있어요</div>
         <div class="sheet-actions">
           <button class="btn btn-block" id="day-detail-close">닫기</button>
@@ -90,6 +92,18 @@
         Util.toast(e.message || '수정 중 오류가 발생했습니다.', { error: true });
       }
     });
+
+    backdrop.querySelector('#fasting-toggle-btn').addEventListener('click', async () => {
+      try {
+        fastingDone = await Api.toggleFasting(dateStr);
+        changed = true;
+        const statusEl = backdrop.querySelector('#fasting-status-text');
+        statusEl.textContent = fastingDone ? '완료' : '미완료';
+        statusEl.className = fastingDone ? 'status-done' : 'status-undone';
+      } catch (e) {
+        Util.toast(e.message || '수정 중 오류가 발생했습니다.', { error: true });
+      }
+    });
   }
 
   async function loadAndRender(container) {
@@ -107,9 +121,9 @@
       // 달리기 강조 표시 실패해도 달력 자체는 그대로 보여준다
     }
     const runningSet = new Set(runningLogs.map((l) => l.log_date));
-    const diaryDoneToday = data.diary_dates.includes(todayStr);
     const scriptureDoneToday = data.scripture_dates.includes(todayStr);
     const exerciseDoneToday = data.exercise_dates.includes(todayStr);
+    const fastingDoneToday = data.fasting_dates.includes(todayStr);
     const statCard = (label, done) => `
       <div class="stat-card${done ? ' done' : ''}">
         <div class="stat-num">${done ? '완료' : '미완료'}</div>
@@ -133,12 +147,15 @@
           ${WEEKDAYS.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
           ${buildDayCells(viewYear, viewMonth, data, todayStr, runningSet)}
         </div>
-        <div class="hint-text">일기 · 말씀 · 운동 중 완료한 개수만큼 계급장이 올라가요<br>말씀은 미스바 앱에서 읽음을 기록하면 자동으로 표시돼요</div>
+        <div class="hint-text">말씀 · 운동 · 금식 중 완료한 개수만큼 계급장이 올라가요<br>말씀은 미스바 앱에서 읽음을 기록하면 자동으로 표시돼요</div>
         <div class="month-stats">
-          ${statCard('일기', diaryDoneToday)}
           ${statCard('말씀', scriptureDoneToday)}
           ${statCard('운동', exerciseDoneToday)}
+          ${statCard('금식', fastingDoneToday)}
         </div>
+        <button class="btn btn-primary btn-lg btn-block fasting-cta" id="fasting-btn"${fastingDoneToday ? ' disabled style="opacity:.5"' : ''}>
+          ${fastingDoneToday ? '오늘 금식 완료' : '8시 이후 금식'}
+        </button>
       </div>
     `;
 
@@ -156,6 +173,20 @@
     container.querySelectorAll('.cal-day[data-date]').forEach((el) => {
       el.addEventListener('click', () => openDayDetailSheet(container, el.dataset.date, data));
     });
+
+    if (!fastingDoneToday) {
+      container.querySelector('#fasting-btn').addEventListener('click', async (e) => {
+        e.target.disabled = true;
+        try {
+          await Api.toggleFasting(todayStr);
+          Util.toast('금식 완료! 오늘도 수고하셨어요.');
+          await loadAndRender(container);
+        } catch (err) {
+          Util.toast(err.message || '저장 중 오류가 발생했습니다.', { error: true });
+          e.target.disabled = false;
+        }
+      });
+    }
   }
 
   async function render(container) {
