@@ -153,8 +153,8 @@
           ${statCard('운동', exerciseDoneToday)}
           ${statCard('금식', fastingDoneToday)}
         </div>
-        <button class="btn btn-primary btn-lg btn-block fasting-cta" id="fasting-btn"${fastingDoneToday ? ' disabled style="opacity:.5"' : ''}>
-          ${fastingDoneToday ? '오늘 금식 완료' : '8시 이후 금식'}
+        <button class="btn btn-lg btn-block fasting-cta${fastingDoneToday ? '' : ' btn-primary'}" id="fasting-btn">
+          ${fastingDoneToday ? '금식 완료 · 취소하려면 다시 누르세요' : '8시 이후 금식'}
         </button>
       </div>
     `;
@@ -174,19 +174,17 @@
       el.addEventListener('click', () => openDayDetailSheet(container, el.dataset.date, data));
     });
 
-    if (!fastingDoneToday) {
-      container.querySelector('#fasting-btn').addEventListener('click', async (e) => {
-        e.target.disabled = true;
-        try {
-          await Api.toggleFasting(todayStr);
-          Util.toast('금식 완료! 오늘도 수고하셨어요.');
-          await loadAndRender(container);
-        } catch (err) {
-          Util.toast(err.message || '저장 중 오류가 발생했습니다.', { error: true });
-          e.target.disabled = false;
-        }
-      });
-    }
+    container.querySelector('#fasting-btn').addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      try {
+        const nowDone = await Api.toggleFasting(todayStr);
+        Util.toast(nowDone ? '금식 완료! 오늘도 수고하셨어요.' : '금식 기록을 취소했어요.');
+        await loadAndRender(container);
+      } catch (err) {
+        Util.toast(err.message || '저장 중 오류가 발생했습니다.', { error: true });
+        e.target.disabled = false;
+      }
+    });
   }
 
   async function render(container) {
