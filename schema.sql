@@ -52,6 +52,14 @@ create table if not exists daily_scripture_marks (
   primary key (mark_date, user_name)
 );
 
+-- 1-3b. 저녁 금식 체크 (오후 8시 이후 금식 완료 버튼, 하루 1인당 1건)
+create table if not exists daily_fasting_marks (
+  mark_date   date not null,
+  user_name   text not null default '세훈',
+  created_at  timestamptz not null default now(),
+  primary key (mark_date, user_name)
+);
+
 -- 1-4. 아침 기상 로그
 create table if not exists daily_wake_logs (
   id          bigserial primary key,
@@ -102,6 +110,7 @@ create table if not exists daily_notes (
 
 create index if not exists idx_daily_diary_date on daily_diary (entry_date);
 create index if not exists idx_daily_scripture_marks_date on daily_scripture_marks (mark_date);
+create index if not exists idx_daily_fasting_marks_date on daily_fasting_marks (mark_date);
 create index if not exists idx_daily_wake_logs_date on daily_wake_logs (wake_date);
 create index if not exists idx_daily_exercise_logs_date on daily_exercise_logs (log_date);
 create index if not exists idx_daily_exercise_logs_sets on daily_exercise_logs (exercise_type, total_sets, total_seconds);
@@ -117,6 +126,7 @@ create index if not exists idx_daily_affirmations_active on daily_affirmations (
 alter table daily_settings         enable row level security;
 alter table daily_diary            enable row level security;
 alter table daily_scripture_marks  enable row level security;
+alter table daily_fasting_marks    enable row level security;
 alter table daily_wake_logs        enable row level security;
 alter table daily_affirmations     enable row level security;
 alter table daily_exercise_logs    enable row level security;
@@ -125,6 +135,7 @@ alter table daily_notes            enable row level security;
 revoke all on daily_settings         from anon, authenticated;
 revoke all on daily_diary            from anon, authenticated;
 revoke all on daily_scripture_marks  from anon, authenticated;
+revoke all on daily_fasting_marks    from anon, authenticated;
 revoke all on daily_wake_logs        from anon, authenticated;
 revoke all on daily_affirmations     from anon, authenticated;
 revoke all on daily_exercise_logs    from anon, authenticated;
@@ -200,6 +211,7 @@ declare
   v_diary_dates jsonb;
   v_exercise_dates jsonb;
   v_scripture_dates jsonb;
+  v_fasting_dates jsonb;
 begin
   perform daily_verify_pin(p_pin);
 
@@ -215,13 +227,19 @@ begin
   from (select distinct mark_date as dt from daily_scripture_marks
         where mark_date >= v_start and mark_date < v_end) s;
 
+  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_fasting_dates
+  from (select distinct mark_date as dt from daily_fasting_marks
+        where mark_date >= v_start and mark_date < v_end) s;
+
   return jsonb_build_object(
     'diary_dates', v_diary_dates,
     'exercise_dates', v_exercise_dates,
     'scripture_dates', v_scripture_dates,
+    'fasting_dates', v_fasting_dates,
     'diary_count', jsonb_array_length(v_diary_dates),
     'exercise_count', jsonb_array_length(v_exercise_dates),
-    'scripture_count', jsonb_array_length(v_scripture_dates)
+    'scripture_count', jsonb_array_length(v_scripture_dates),
+    'fasting_count', jsonb_array_length(v_fasting_dates)
   );
 end;
 $$;
@@ -246,6 +264,31 @@ begin
     return false;
   else
     insert into daily_scripture_marks (mark_date, user_name) values (p_date, '세훈');
+    return true;
+  end if;
+end;
+$$;
+
+-- 5-3d. 저녁 금식(오후 8시 이후 금식) X 토글 — 홈 화면 버튼 전용, 결과로 새 상태(true=체크됨)를 반환
+create or replace function daily_toggle_fasting(p_pin text, p_date date default current_date)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_exists boolean;
+begin
+  perform daily_verify_pin(p_pin);
+
+  select exists(select 1 from daily_fasting_marks where mark_date = p_date and user_name = '세훈')
+  into v_exists;
+
+  if v_exists then
+    delete from daily_fasting_marks where mark_date = p_date and user_name = '세훈';
+    return false;
+  else
+    insert into daily_fasting_marks (mark_date, user_name) values (p_date, '세훈');
     return true;
   end if;
 end;
@@ -885,6 +928,7 @@ revoke execute on function daily_verify_pin(text) from public, anon, authenticat
 grant execute on function daily_login(text) to anon;
 grant execute on function daily_get_calendar_month(text, int, int) to anon;
 grant execute on function daily_toggle_scripture(text, date) to anon;
+grant execute on function daily_toggle_fasting(text, date) to anon;
 grant execute on function daily_sync_scripture_from_mizpah(text, date) to anon;
 grant execute on function daily_upsert_diary(text, date, text) to anon;
 grant execute on function daily_get_diary(text, date) to anon;

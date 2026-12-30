@@ -85,6 +85,9 @@
     toggleScripture(dateStr) {
       return rpc('daily_toggle_scripture', { p_date: dateStr });
     },
+    toggleFasting(dateStr) {
+      return rpc('daily_toggle_fasting', { p_date: dateStr });
+    },
     syncScriptureFromMizpah(dateStr) {
       return rpc('daily_sync_scripture_from_mizpah', { p_date: dateStr });
     },
