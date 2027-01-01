@@ -26,6 +26,14 @@
     return `<span class="mark-tab">${rows}</span>`;
   }
 
+  // 항상 두 줄(제목 · 보조설명) 구조로 고정해서, 완료/미완료 전환 시 텍스트
+  // 길이가 달라져도 버튼 안에서 단어가 어색하게 줄바꿈되지 않도록 한다.
+  function fastingBtnContent(label, done) {
+    const title = done ? `${label} 금식 완료` : label;
+    const sub = done ? '다시 누르면 취소' : '8시 이후 금식';
+    return `<span class="fasting-cta-title">${title}</span><span class="fasting-cta-sub">${sub}</span>`;
+  }
+
   function buildDayCells(y, m, data, todayStr, husbandRanSet, wifeRanSet) {
     const firstDay = new Date(y, m - 1, 1);
     const startOffset = firstDay.getDay();
@@ -217,10 +225,10 @@
         </div>
         <div class="fasting-row">
           <button class="btn btn-lg fasting-cta${hToday.fasting ? '' : ' btn-husband-cta'}" id="fasting-btn-husband">
-            ${hToday.fasting ? '몸짱남편 금식 완료 · 다시 누르면 취소' : '몸짱남편 8시금식'}
+            ${fastingBtnContent('몸짱남편', hToday.fasting)}
           </button>
           <button class="btn btn-lg fasting-cta${wToday.fasting ? '' : ' btn-wife-cta'}" id="fasting-btn-wife">
-            ${wToday.fasting ? '몸짱아내 금식 완료 · 다시 누르면 취소' : '몸짱아내 8시금식'}
+            ${fastingBtnContent('몸짱아내', wToday.fasting)}
           </button>
         </div>
       </div>
