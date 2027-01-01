@@ -512,7 +512,7 @@ a { color: inherit; }
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
 }
 .cal-weekday {
@@ -531,6 +531,7 @@ a { color: inherit; }
   background: var(--surface);
   position: relative;
   gap: 3px;
+  min-width: 0;
 }
 .cal-day.empty { background: transparent; }
 .cal-day .day-num { font-size: 13px; color: var(--text-muted); font-weight: 400; }
@@ -1062,7 +1063,7 @@ a { color: inherit; }
 /* ---------- Diary calendar ---------- */
 .diary-cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
 }
 .diary-cal-day {
