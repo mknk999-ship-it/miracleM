@@ -335,6 +335,8 @@ a { color: inherit; }
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text);
+  text-align: center;
+  word-break: keep-all;
 }
 .btn:active { background: var(--surface); }
 
@@ -551,7 +553,14 @@ a { color: inherit; }
   gap: 10px;
   margin-top: 20px;
 }
-.fasting-cta { margin-top: 14px; }
+.fasting-cta {
+  margin-top: 14px;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.4;
+}
+.fasting-cta-title { font-size: 15px; font-weight: 600; }
+.fasting-cta-sub { font-size: 12px; font-weight: 400; opacity: 0.85; }
 .fasting-row { display: flex; gap: 8px; margin-top: 14px; }
 .fasting-row .fasting-cta { margin-top: 0; flex: 1; }
 .btn-husband-cta { background: linear-gradient(180deg, var(--blue) 0%, var(--blue-dim) 100%); color: #fff; border: none; }
