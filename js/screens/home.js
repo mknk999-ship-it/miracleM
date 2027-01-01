@@ -12,13 +12,32 @@
     return `<span class="mark-tab${size ? ' ' + size : ''}">${stars}</span>`;
   }
 
-  function buildDayCells(y, m, data, todayStr, runningSet) {
+  function personRow(count, personClass, ran) {
+    if (count <= 0) return '';
+    const stars = '<span class="mark-star"></span>'.repeat(count);
+    return `<span class="mark-row ${personClass}${ran ? ' ran' : ''}">${stars}</span>`;
+  }
+
+  // 윗줄 = 남편(몸짱남편, 크롬 별), 아랫줄 = 아내(몸짱아내, 핑크 별)
+  // 달리기한 날은 각자 줄만 빨간색으로 바뀐다.
+  function dayMarks(hCount, hRan, wCount, wRan) {
+    if (hCount <= 0 && wCount <= 0) return '';
+    const rows = personRow(hCount, 'mark-row-husband', hRan) + personRow(wCount, 'mark-row-wife', wRan);
+    return `<span class="mark-tab">${rows}</span>`;
+  }
+
+  function buildDayCells(y, m, data, todayStr, husbandRanSet, wifeRanSet) {
     const firstDay = new Date(y, m - 1, 1);
     const startOffset = firstDay.getDay();
     const daysInMonth = new Date(y, m, 0).getDate();
-    const exerciseSet = new Set(data.exercise_dates);
-    const scriptureSet = new Set(data.scripture_dates);
-    const fastingSet = new Set(data.fasting_dates);
+    const h = data.husband;
+    const w = data.wife;
+    const hExerciseSet = new Set(h.exercise_dates);
+    const hScriptureSet = new Set(h.scripture_dates);
+    const hFastingSet = new Set(h.fasting_dates);
+    const wExerciseSet = new Set(w.exercise_dates);
+    const wScriptureSet = new Set(w.scripture_dates);
+    const wFastingSet = new Set(w.fasting_dates);
 
     let html = '';
     for (let i = 0; i < startOffset; i++) {
@@ -27,23 +46,37 @@
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${y}-${Util.pad(m)}-${Util.pad(d)}`;
       const isToday = dateStr === todayStr;
-      const count = [scriptureSet.has(dateStr), exerciseSet.has(dateStr), fastingSet.has(dateStr)]
+      const hCount = [hScriptureSet.has(dateStr), hExerciseSet.has(dateStr), hFastingSet.has(dateStr)]
         .filter(Boolean).length;
-      const ranDay = runningSet.has(dateStr);
+      const wCount = [wScriptureSet.has(dateStr), wExerciseSet.has(dateStr), wFastingSet.has(dateStr)]
+        .filter(Boolean).length;
+      const hRan = husbandRanSet.has(dateStr);
+      const wRan = wifeRanSet.has(dateStr);
       html += `
-        <button class="cal-day${isToday ? ' today' : ''}${ranDay ? ' has-running' : ''}" data-date="${dateStr}">
+        <button class="cal-day${isToday ? ' today' : ''}" data-date="${dateStr}">
           <span class="day-num">${d}</span>
-          <span class="marks">${rankBadge(count)}</span>
+          <span class="marks">${dayMarks(hCount, hRan, wCount, wRan)}</span>
         </button>`;
     }
     return html;
   }
 
   function openDayDetailSheet(container, dateStr, data) {
-    let scriptureDone = data.scripture_dates.includes(dateStr);
-    const exerciseDone = data.exercise_dates.includes(dateStr);
-    let fastingDone = data.fasting_dates.includes(dateStr);
+    const who = ActivePerson.META;
+    const state = {
+      husband: {
+        scripture: data.husband.scripture_dates.includes(dateStr),
+        exercise: data.husband.exercise_dates.includes(dateStr),
+        fasting: data.husband.fasting_dates.includes(dateStr),
+      },
+      wife: {
+        scripture: data.wife.scripture_dates.includes(dateStr),
+        exercise: data.wife.exercise_dates.includes(dateStr),
+        fasting: data.wife.fasting_dates.includes(dateStr),
+      },
+    };
     let changed = false;
+
     const statusRow = (label, done) => `
       <div class="field-row">
         <span>${label}</span>
@@ -57,15 +90,21 @@
           <button class="text-link" id="${id}-toggle-btn">수정</button>
         </span>
       </div>`;
+    const personBlock = (key) => `
+      <div class="who-badge who-badge-${who[key].color}">${Util.escapeHtml(who[key].label)}</div>
+      ${toggleRow('말씀', state[key].scripture, `scripture-${key}`)}
+      ${statusRow('운동', state[key].exercise)}
+      ${toggleRow('금식', state[key].fasting, `fasting-${key}`)}
+    `;
 
     const backdrop = document.createElement('div');
     backdrop.className = 'sheet-backdrop';
     backdrop.innerHTML = `
       <div class="sheet">
         <h3>${Util.formatDateLabel(dateStr)}</h3>
-        ${toggleRow('말씀', scriptureDone, 'scripture')}
-        ${statusRow('운동', exerciseDone)}
-        ${toggleRow('금식', fastingDone, 'fasting')}
+        ${personBlock('husband')}
+        <div style="height:14px;"></div>
+        ${personBlock('wife')}
         <div class="hint-text">말씀은 미스바 연동으로 자동 표시되지만, 누락되었다면 여기서 직접 수정할 수 있어요</div>
         <div class="sheet-actions">
           <button class="btn btn-block" id="day-detail-close">닫기</button>
@@ -81,35 +120,43 @@
     backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeAndMaybeRefresh(); });
     backdrop.querySelector('#day-detail-close').addEventListener('click', closeAndMaybeRefresh);
 
-    backdrop.querySelector('#scripture-toggle-btn').addEventListener('click', async () => {
-      try {
-        scriptureDone = await Api.toggleScripture(dateStr);
-        changed = true;
-        const statusEl = backdrop.querySelector('#scripture-status-text');
-        statusEl.textContent = scriptureDone ? '완료' : '미완료';
-        statusEl.className = scriptureDone ? 'status-done' : 'status-undone';
-      } catch (e) {
-        Util.toast(e.message || '수정 중 오류가 발생했습니다.', { error: true });
-      }
-    });
+    ['husband', 'wife'].forEach((key) => {
+      const userName = who[key].userName;
+      backdrop.querySelector(`#scripture-${key}-toggle-btn`).addEventListener('click', async () => {
+        try {
+          const nowDone = await Api.toggleScripture(dateStr, userName);
+          state[key].scripture = nowDone;
+          changed = true;
+          const statusEl = backdrop.querySelector(`#scripture-${key}-status-text`);
+          statusEl.textContent = nowDone ? '완료' : '미완료';
+          statusEl.className = nowDone ? 'status-done' : 'status-undone';
+        } catch (e) {
+          Util.toast(e.message || '수정 중 오류가 발생했습니다.', { error: true });
+        }
+      });
 
-    backdrop.querySelector('#fasting-toggle-btn').addEventListener('click', async () => {
-      try {
-        fastingDone = await Api.toggleFasting(dateStr);
-        changed = true;
-        const statusEl = backdrop.querySelector('#fasting-status-text');
-        statusEl.textContent = fastingDone ? '완료' : '미완료';
-        statusEl.className = fastingDone ? 'status-done' : 'status-undone';
-      } catch (e) {
-        Util.toast(e.message || '수정 중 오류가 발생했습니다.', { error: true });
-      }
+      backdrop.querySelector(`#fasting-${key}-toggle-btn`).addEventListener('click', async () => {
+        try {
+          const nowDone = await Api.toggleFasting(dateStr, userName);
+          state[key].fasting = nowDone;
+          changed = true;
+          const statusEl = backdrop.querySelector(`#fasting-${key}-status-text`);
+          statusEl.textContent = nowDone ? '완료' : '미완료';
+          statusEl.className = nowDone ? 'status-done' : 'status-undone';
+        } catch (e) {
+          Util.toast(e.message || '수정 중 오류가 발생했습니다.', { error: true });
+        }
+      });
     });
   }
 
   async function loadAndRender(container) {
     const todayStr = Util.todayStr();
     try {
-      await Api.syncScriptureFromMizpah(todayStr);
+      await Promise.all([
+        Api.syncScriptureFromMizpah(todayStr, '이명세훈', '세훈'),
+        Api.syncScriptureFromMizpah(todayStr, '김민정', '민정'),
+      ]);
     } catch (e) {
       // 미스바 연동 실패해도 달력 자체는 그대로 보여준다
     }
@@ -120,10 +167,20 @@
     } catch (e) {
       // 달리기 강조 표시 실패해도 달력 자체는 그대로 보여준다
     }
-    const runningSet = new Set(runningLogs.map((l) => l.log_date));
-    const scriptureDoneToday = data.scripture_dates.includes(todayStr);
-    const exerciseDoneToday = data.exercise_dates.includes(todayStr);
-    const fastingDoneToday = data.fasting_dates.includes(todayStr);
+    const husbandRanSet = new Set(runningLogs.filter((l) => l.user_name !== '민정').map((l) => l.log_date));
+    const wifeRanSet = new Set(runningLogs.filter((l) => l.user_name === '민정').map((l) => l.log_date));
+
+    const hToday = {
+      scripture: data.husband.scripture_dates.includes(todayStr),
+      exercise: data.husband.exercise_dates.includes(todayStr),
+      fasting: data.husband.fasting_dates.includes(todayStr),
+    };
+    const wToday = {
+      scripture: data.wife.scripture_dates.includes(todayStr),
+      exercise: data.wife.exercise_dates.includes(todayStr),
+      fasting: data.wife.fasting_dates.includes(todayStr),
+    };
+
     const statCard = (label, done) => `
       <div class="stat-card${done ? ' done' : ''}">
         <div class="stat-num">${done ? '완료' : '미완료'}</div>
@@ -145,17 +202,27 @@
         </div>
         <div class="calendar-grid">
           ${WEEKDAYS.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
-          ${buildDayCells(viewYear, viewMonth, data, todayStr, runningSet)}
+          ${buildDayCells(viewYear, viewMonth, data, todayStr, husbandRanSet, wifeRanSet)}
         </div>
-        <div class="hint-text">말씀 · 운동 · 금식 중 완료한 개수만큼 계급장이 올라가요<br>말씀은 미스바 앱에서 읽음을 기록하면 자동으로 표시돼요</div>
+        <div class="hint-text">윗줄은 몸짱남편, 아랫줄은 몸짱아내예요 · 말씀 · 운동 · 금식 중 완료한 개수만큼 계급장이 올라가요<br>말씀은 미스바 앱에서 읽음을 기록하면 자동으로 표시돼요</div>
         <div class="month-stats">
-          ${statCard('말씀', scriptureDoneToday)}
-          ${statCard('운동', exerciseDoneToday)}
-          ${statCard('금식', fastingDoneToday)}
+          ${statCard('남편 · 말씀', hToday.scripture)}
+          ${statCard('남편 · 운동', hToday.exercise)}
+          ${statCard('남편 · 금식', hToday.fasting)}
         </div>
-        <button class="btn btn-lg btn-block fasting-cta${fastingDoneToday ? '' : ' btn-primary'}" id="fasting-btn">
-          ${fastingDoneToday ? '금식 완료 · 취소하려면 다시 누르세요' : '8시 이후 금식'}
-        </button>
+        <div class="month-stats">
+          ${statCard('아내 · 말씀', wToday.scripture)}
+          ${statCard('아내 · 운동', wToday.exercise)}
+          ${statCard('아내 · 금식', wToday.fasting)}
+        </div>
+        <div class="fasting-row">
+          <button class="btn btn-lg fasting-cta${hToday.fasting ? '' : ' btn-husband-cta'}" id="fasting-btn-husband">
+            ${hToday.fasting ? '몸짱남편 금식 완료 · 다시 누르면 취소' : '몸짱남편 8시금식'}
+          </button>
+          <button class="btn btn-lg fasting-cta${wToday.fasting ? '' : ' btn-wife-cta'}" id="fasting-btn-wife">
+            ${wToday.fasting ? '몸짱아내 금식 완료 · 다시 누르면 취소' : '몸짱아내 8시금식'}
+          </button>
+        </div>
       </div>
     `;
 
@@ -174,17 +241,21 @@
       el.addEventListener('click', () => openDayDetailSheet(container, el.dataset.date, data));
     });
 
-    container.querySelector('#fasting-btn').addEventListener('click', async (e) => {
-      e.target.disabled = true;
-      try {
-        const nowDone = await Api.toggleFasting(todayStr);
-        Util.toast(nowDone ? '금식 완료! 오늘도 수고하셨어요.' : '금식 기록을 취소했어요.');
-        await loadAndRender(container);
-      } catch (err) {
-        Util.toast(err.message || '저장 중 오류가 발생했습니다.', { error: true });
-        e.target.disabled = false;
-      }
-    });
+    function wireFastingBtn(btnId, userName) {
+      container.querySelector(btnId).addEventListener('click', async (e) => {
+        e.target.disabled = true;
+        try {
+          const nowDone = await Api.toggleFasting(todayStr, userName);
+          Util.toast(nowDone ? '금식 완료! 오늘도 수고하셨어요.' : '금식 기록을 취소했어요.');
+          await loadAndRender(container);
+        } catch (err) {
+          Util.toast(err.message || '저장 중 오류가 발생했습니다.', { error: true });
+          e.target.disabled = false;
+        }
+      });
+    }
+    wireFastingBtn('#fasting-btn-husband', '세훈');
+    wireFastingBtn('#fasting-btn-wife', '민정');
   }
 
   async function render(container) {

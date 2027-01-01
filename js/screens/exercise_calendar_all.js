@@ -21,6 +21,16 @@
     return info.unit === 'sets' ? `${info.initial} x${total}` : `${info.initial} ${total}`;
   }
 
+  // daily_exercise_logs.user_name 기준: '민정'이면 아내, 그 외(기본값 '세훈' 포함)는 남편
+  function personKey(userName) {
+    return userName === '민정' ? 'wife' : 'husband';
+  }
+
+  function buildPersonBadges(logsForPerson) {
+    const typesToday = logsForPerson.length ? [...new Set(logsForPerson.map((l) => l._type))] : [];
+    return typesToday.map((t) => dayBadgeText(t, logsForPerson.filter((l) => l._type === t)));
+  }
+
   let viewYear, viewMonth;
 
   function monthLabel(y, m) {
@@ -61,13 +71,18 @@
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${y}-${Util.pad(m)}-${Util.pad(d)}`;
       const isToday = dateStr === todayStr;
-      const logs = byDate.get(dateStr);
-      const typesToday = logs ? [...new Set(logs.map((l) => l._type))] : [];
-      const badges = typesToday.map((t) => dayBadgeText(t, logs.filter((l) => l._type === t)));
+      const logs = byDate.get(dateStr) || [];
+      const hLogs = logs.filter((l) => personKey(l.user_name) === 'husband');
+      const wLogs = logs.filter((l) => personKey(l.user_name) === 'wife');
+      const hBadges = buildPersonBadges(hLogs);
+      const wBadges = buildPersonBadges(wLogs);
       html += `
-        <button class="diary-cal-day${isToday ? ' today' : ''}${logs ? ' has-entry' : ''}" data-date="${dateStr}">
+        <button class="diary-cal-day${isToday ? ' today' : ''}${logs.length ? ' has-entry' : ''}" data-date="${dateStr}">
           <span class="diary-cal-day-num">${d}</span>
-          ${badges.length ? `<span class="excal-day-badges">${badges.map((b) => `<span class="excal-badge">${b}</span>`).join('')}</span>` : ''}
+          <span class="excal-split">
+            <span class="excal-half excal-half-husband${hBadges.length ? ' has-badges' : ''}">${hBadges.map((b) => `<span class="excal-badge">${b}</span>`).join('')}</span>
+            <span class="excal-half excal-half-wife${wBadges.length ? ' has-badges' : ''}">${wBadges.map((b) => `<span class="excal-badge">${b}</span>`).join('')}</span>
+          </span>
         </button>`;
     }
     return html;
@@ -84,11 +99,12 @@
           ${sorted.length === 0 ? '<div class="empty-state">이 날짜에는 운동 기록이 없어요.</div>' : sorted.map((log) => {
             const meta = window.ExerciseTypeMeta[log._type];
             const typeInfo = TYPE_LABELS[log._type];
+            const who = ActivePerson.meta(personKey(log.user_name));
             return `
               <div class="rank-row" data-id="${log.id}">
-                <span class="excal-type-badge">${typeInfo.initial}</span>
+                <span class="excal-type-badge excal-type-badge-${who.color}">${typeInfo.initial}</span>
                 <div class="rank-info">
-                  <div class="rank-time">${typeInfo.label} · ${meta.formatSession(log)}</div>
+                  <div class="rank-time">${Util.escapeHtml(who.label)} · ${typeInfo.label} · ${meta.formatSession(log)}</div>
                   <div class="rank-date">${Util.formatTimeOfDay(log.created_at)}</div>
                 </div>
                 <button class="rank-delete" data-id="${log.id}" title="삭제">${Icons.svg('trash')}</button>

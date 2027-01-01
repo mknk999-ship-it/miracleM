@@ -12,6 +12,13 @@
   --chrome-hi: #f5f6f8;
   --chrome-base: #c7cbd3;
   --chrome-mid: #91959e;
+  --blue: #5b8def;
+  --blue-dim: #3a5fa8;
+  --pink: #e37fb0;
+  --pink-dim: #a85078;
+  --pink-hi: #f7d6e6;
+  --pink-base: #e8a9c7;
+  --pink-mid: #b5638f;
   --radius-lg: 18px;
   --radius-md: 13px;
   --radius-sm: 10px;
@@ -163,6 +170,55 @@ a { color: inherit; }
 .keypad-btn.keypad-btn-touch { background: var(--surface-2); }
 .keypad-btn.keypad-empty { visibility: hidden; }
 .keypad-btn.keypad-del { font-size: 14px; color: var(--text-muted); }
+
+/* ---------- 일기 PIN 잠금 (화면 내부 인라인) ---------- */
+.lock-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 48px 0 24px;
+}
+.lock-hint { font-size: 13px; color: var(--text-muted); }
+
+/* ---------- 운동: "당신은 누구입니까?" 선택 화면 ---------- */
+.who-are-you {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 56px 20px 24px;
+}
+.who-are-you-title { font-size: 17px; font-weight: 500; margin-bottom: 8px; }
+.who-btn {
+  width: 100%;
+  max-width: 320px;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  border: none;
+  font-size: 16px;
+  font-weight: 500;
+  color: #fff;
+}
+.who-btn-blue { background: linear-gradient(180deg, var(--blue) 0%, var(--blue-dim) 100%); }
+.who-btn-blue:active { background: var(--blue-dim); }
+.who-btn-pink { background: linear-gradient(180deg, var(--pink) 0%, var(--pink-dim) 100%); }
+.who-btn-pink:active { background: var(--pink-dim); }
+
+.who-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+.who-badge-blue { border: 1px solid var(--blue-dim); color: var(--blue); }
+.who-badge-pink { border: 1px solid var(--pink-dim); color: var(--pink); }
+.who-switch-btn { font-size: 12px; }
 
 /* ---------- Layout / nav ---------- */
 #screen-container {
@@ -426,6 +482,7 @@ a { color: inherit; }
 /* ---------- Rank badge (견장 바) ---------- */
 .mark-tab {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   gap: 2px;
   padding: 2px 4px;
@@ -434,7 +491,8 @@ a { color: inherit; }
   border: 1px solid #3a3b40;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
-.mark-tab.lg { padding: 3px 6px; border-radius: 5px; gap: 3px; }
+.mark-tab.lg { flex-direction: row; padding: 3px 6px; border-radius: 5px; gap: 3px; }
+.mark-row { display: flex; align-items: center; gap: 2px; }
 .mark-star {
   width: 6px;
   height: 6px;
@@ -444,7 +502,11 @@ a { color: inherit; }
   filter: drop-shadow(0 0.5px 0.5px rgba(0, 0, 0, 0.7));
 }
 .mark-tab.lg .mark-star { width: 8px; height: 8px; }
-.cal-day.has-running .mark-star {
+/* 아내 줄: 핑크 별 (달리기한 날은 남편과 동일하게 빨간색으로 덮어씀) */
+.mark-row-wife .mark-star {
+  background: linear-gradient(155deg, var(--pink-hi) 0%, var(--pink-base) 50%, var(--pink-mid) 100%);
+}
+.mark-row.ran .mark-star {
   background: linear-gradient(155deg, #f0b4b4 0%, var(--danger) 50%, #7a3333 100%);
 }
 
@@ -474,7 +536,7 @@ a { color: inherit; }
 .cal-day .day-num { font-size: 13px; color: var(--text-muted); font-weight: 400; }
 .cal-day.today { border: 1px solid var(--text-muted); }
 .cal-day.today .day-num { color: var(--text); font-weight: 500; }
-.cal-day .marks { display: flex; align-items: center; justify-content: center; height: 16px; }
+.cal-day .marks { display: flex; align-items: center; justify-content: center; height: 22px; }
 .cal-day .wake-time-label {
   font-size: 10px;
   color: var(--text-muted);
@@ -489,6 +551,12 @@ a { color: inherit; }
   margin-top: 20px;
 }
 .fasting-cta { margin-top: 14px; }
+.fasting-row { display: flex; gap: 8px; margin-top: 14px; }
+.fasting-row .fasting-cta { margin-top: 0; flex: 1; }
+.btn-husband-cta { background: linear-gradient(180deg, var(--blue) 0%, var(--blue-dim) 100%); color: #fff; border: none; }
+.btn-husband-cta:active { background: var(--blue-dim); }
+.btn-wife-cta { background: linear-gradient(180deg, var(--pink) 0%, var(--pink-dim) 100%); color: #fff; border: none; }
+.btn-wife-cta:active { background: var(--pink-dim); }
 .stat-card {
   flex: 1;
   background: var(--surface);
@@ -1023,6 +1091,28 @@ a { color: inherit; }
   gap: 1px;
   margin-top: 2px;
 }
+.excal-split {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  gap: 2px;
+  margin-top: 2px;
+}
+.excal-half {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 6px;
+  min-height: 0;
+}
+.excal-half-husband.has-badges { background: rgba(91, 141, 239, 0.12); }
+.excal-half-wife.has-badges { background: rgba(227, 127, 176, 0.12); }
+.excal-half-husband .excal-badge { color: var(--blue); }
+.excal-half-wife .excal-badge { color: var(--pink); }
 .excal-badge {
   font-size: 10px;
   line-height: 1.3;
@@ -1043,6 +1133,8 @@ a { color: inherit; }
   font-weight: 600;
   flex-shrink: 0;
 }
+.excal-type-badge-blue { border-color: var(--blue-dim); color: var(--blue); }
+.excal-type-badge-pink { border-color: var(--pink-dim); color: var(--pink); }
 .diary-cal-preview {
   font-size: 10px;
   line-height: 1.35;

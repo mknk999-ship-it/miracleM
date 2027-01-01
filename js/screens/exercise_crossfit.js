@@ -92,7 +92,7 @@
     }));
 
     try {
-      const result = await Api.saveExercise(Util.todayStr(), sets, Math.round(totalSeconds * 100) / 100, lapsPayload);
+      const result = await Api.saveExercise(Util.todayStr(), sets, Math.round(totalSeconds * 100) / 100, lapsPayload, 'crossfit', null, ActivePerson.userName());
       showResultModal(container, sets, totalSeconds, result);
     } catch (e) {
       Util.toast(e.message || '저장 중 오류가 발생했습니다.', { error: true });

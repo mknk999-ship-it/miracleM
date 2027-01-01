@@ -235,7 +235,7 @@
 
       const g = Util.runningGradeLabel(distanceKm, totalSeconds);
       try {
-        await Api.saveExercise(Util.todayStr(), 1, totalSeconds, [], 'running', distanceKm);
+        await Api.saveExercise(Util.todayStr(), 1, totalSeconds, [], 'running', distanceKm, ActivePerson.userName());
         distanceKm = 0;
         updateDistanceDisplay();
         minutesWheel.set(0);

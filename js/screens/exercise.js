@@ -168,13 +168,44 @@
     }
   }
 
+  function renderWhoAreYou(container) {
+    container.innerHTML = `
+      <div class="screen">
+        <div class="topbar"><h1>운동</h1></div>
+        <div class="who-are-you">
+          <div class="who-are-you-title">당신은 누구입니까?</div>
+          <button class="who-btn who-btn-blue" id="who-husband">몸짱남편</button>
+          <button class="who-btn who-btn-pink" id="who-wife">몸짱아내</button>
+        </div>
+      </div>
+    `;
+    container.querySelector('#who-husband').addEventListener('click', () => {
+      ActivePerson.set('husband');
+      render(container);
+    });
+    container.querySelector('#who-wife').addEventListener('click', () => {
+      ActivePerson.set('wife');
+      render(container);
+    });
+  }
+
   async function render(container) {
+    if (!ActivePerson.get()) {
+      renderWhoAreYou(container);
+      return;
+    }
+
     editMode = false;
+    const who = ActivePerson.meta();
     container.innerHTML = `
       <div class="screen">
         <div class="topbar">
           <h1>운동</h1>
           <button class="text-link" id="edit-toggle">편집</button>
+        </div>
+        <div class="who-badge who-badge-${who.color}">
+          ${Util.escapeHtml(who.label)} 기록 중
+          <button class="text-link who-switch-btn" id="who-switch">사람 바꾸기</button>
         </div>
         <div class="exercise-menu">
           <div class="exercise-menu" id="exercise-menu-list"></div>
@@ -188,6 +219,11 @@
         </div>
       </div>
     `;
+
+    container.querySelector('#who-switch').addEventListener('click', () => {
+      ActivePerson.reset();
+      render(container);
+    });
 
     let raw = null;
     try {

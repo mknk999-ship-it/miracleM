@@ -24,6 +24,14 @@
     return path.split('/')[0];
   }
 
+  function isDiaryRoute(path) {
+    return path === 'diary' || path.startsWith('diary-');
+  }
+
+  function isExerciseLoggingRoute(path) {
+    return path === 'exercise' || (path.startsWith('exercise-') && path !== 'exercise-calendar');
+  }
+
   function renderNav(activePath) {
     const nav = document.getElementById('bottom-nav');
     nav.innerHTML = '';
@@ -41,9 +49,24 @@
   async function renderCurrent() {
     const { path, params } = parseHash();
     const container = document.getElementById('screen-container');
-    const handler = routes[path] || routes['home'];
     renderNav(path);
     container.scrollTop = 0;
+
+    if (!isDiaryRoute(path)) {
+      if (window.DiaryLock) window.DiaryLock.reset();
+    } else if (window.DiaryLock && !window.DiaryLock.isUnlocked()) {
+      window.DiaryLock.render(container, renderCurrent);
+      return;
+    }
+
+    if (!isExerciseLoggingRoute(path)) {
+      if (window.ActivePerson) window.ActivePerson.reset();
+    } else if (path !== 'exercise' && window.ActivePerson && !window.ActivePerson.get()) {
+      location.hash = '#/exercise';
+      return;
+    }
+
+    const handler = routes[path] || routes['home'];
     container.innerHTML = '<div class="spinner"></div>';
     try {
       await handler(container, params);

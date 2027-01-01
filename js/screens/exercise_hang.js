@@ -150,7 +150,7 @@
 
     if (finishedSets > 0) {
       try {
-        await Api.saveExercise(Util.todayStr(), finishedSets, bestHold, finishedLaps, 'hang');
+        await Api.saveExercise(Util.todayStr(), finishedSets, bestHold, finishedLaps, 'hang', null, ActivePerson.userName());
         await refreshTodayLogs(container);
       } catch (e) {
         Util.toast(e.message || '저장 중 오류가 발생했습니다.', { error: true });

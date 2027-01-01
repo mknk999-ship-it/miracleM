@@ -82,14 +82,14 @@
     getCalendarMonth(year, month) {
       return rpc('daily_get_calendar_month', { p_year: year, p_month: month });
     },
-    toggleScripture(dateStr) {
-      return rpc('daily_toggle_scripture', { p_date: dateStr });
+    toggleScripture(dateStr, userName = '세훈') {
+      return rpc('daily_toggle_scripture', { p_date: dateStr, p_user_name: userName });
     },
-    toggleFasting(dateStr) {
-      return rpc('daily_toggle_fasting', { p_date: dateStr });
+    toggleFasting(dateStr, userName = '세훈') {
+      return rpc('daily_toggle_fasting', { p_date: dateStr, p_user_name: userName });
     },
-    syncScriptureFromMizpah(dateStr) {
-      return rpc('daily_sync_scripture_from_mizpah', { p_date: dateStr });
+    syncScriptureFromMizpah(dateStr, mizpahName = '이명세훈', userName = '세훈') {
+      return rpc('daily_sync_scripture_from_mizpah', { p_date: dateStr, p_mizpah_name: mizpahName, p_user_name: userName });
     },
     upsertDiary(dateStr, content) {
       return rpc('daily_upsert_diary', { p_date: dateStr, p_content: content });
@@ -135,7 +135,7 @@
     deleteAffirmation(id) {
       return rpc('daily_delete_affirmation', { p_id: id });
     },
-    saveExercise(dateStr, totalSets, totalSeconds, laps, exerciseType = 'crossfit', distanceKm = null) {
+    saveExercise(dateStr, totalSets, totalSeconds, laps, exerciseType = 'crossfit', distanceKm = null, userName = '세훈') {
       return rpc('daily_save_exercise', {
         p_date: dateStr,
         p_total_sets: totalSets,
@@ -143,6 +143,7 @@
         p_laps: laps,
         p_exercise_type: exerciseType,
         p_distance_km: distanceKm,
+        p_user_name: userName,
       });
     },
     listExerciseRecords(setCount = null, exerciseType = 'crossfit') {

@@ -119,7 +119,7 @@
           }
           const g = meta.noGrade ? null : Util.countGradeLabel(type, count);
           try {
-            await Api.saveExercise(Util.todayStr(), count, EXERCISE_SECONDS, [], type);
+            await Api.saveExercise(Util.todayStr(), count, EXERCISE_SECONDS, [], type, null, ActivePerson.userName());
             state = 'idle';
             renderControls(container);
             updateDisplay(container);
