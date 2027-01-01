@@ -198,7 +198,8 @@ begin
 end;
 $$;
 
--- 5-2. 홈 달력: 특정 연/월의 일기·운동·말씀 X 날짜와 개수를 한 번에 반환
+-- 5-2. 홈 달력: 특정 연/월의 일기·운동·말씀·금식 X 날짜와 개수를 1인당 별도로 반환
+--      (남편 '세훈' / 아내 '민정' 두 사람 몫을 각각 husband/wife 키에 담아서 반환)
 create or replace function daily_get_calendar_month(p_pin text, p_year int, p_month int)
 returns jsonb
 language plpgsql
@@ -209,9 +210,9 @@ declare
   v_start date := make_date(p_year, p_month, 1);
   v_end   date := (make_date(p_year, p_month, 1) + interval '1 month')::date;
   v_diary_dates jsonb;
-  v_exercise_dates jsonb;
-  v_scripture_dates jsonb;
-  v_fasting_dates jsonb;
+
+  v_h_exercise jsonb; v_h_scripture jsonb; v_h_fasting jsonb;
+  v_w_exercise jsonb; v_w_scripture jsonb; v_w_fasting jsonb;
 begin
   perform daily_verify_pin(p_pin);
 
@@ -219,33 +220,54 @@ begin
   from (select distinct entry_date as dt from daily_diary
         where entry_date >= v_start and entry_date < v_end) s;
 
-  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_exercise_dates
+  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_h_exercise
   from (select distinct log_date as dt from daily_exercise_logs
-        where log_date >= v_start and log_date < v_end) s;
-
-  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_scripture_dates
+        where log_date >= v_start and log_date < v_end and user_name = '세훈') s;
+  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_h_scripture
   from (select distinct mark_date as dt from daily_scripture_marks
-        where mark_date >= v_start and mark_date < v_end) s;
-
-  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_fasting_dates
+        where mark_date >= v_start and mark_date < v_end and user_name = '세훈') s;
+  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_h_fasting
   from (select distinct mark_date as dt from daily_fasting_marks
-        where mark_date >= v_start and mark_date < v_end) s;
+        where mark_date >= v_start and mark_date < v_end and user_name = '세훈') s;
+
+  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_w_exercise
+  from (select distinct log_date as dt from daily_exercise_logs
+        where log_date >= v_start and log_date < v_end and user_name = '민정') s;
+  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_w_scripture
+  from (select distinct mark_date as dt from daily_scripture_marks
+        where mark_date >= v_start and mark_date < v_end and user_name = '민정') s;
+  select coalesce(jsonb_agg(dt order by dt), '[]'::jsonb) into v_w_fasting
+  from (select distinct mark_date as dt from daily_fasting_marks
+        where mark_date >= v_start and mark_date < v_end and user_name = '민정') s;
 
   return jsonb_build_object(
     'diary_dates', v_diary_dates,
-    'exercise_dates', v_exercise_dates,
-    'scripture_dates', v_scripture_dates,
-    'fasting_dates', v_fasting_dates,
     'diary_count', jsonb_array_length(v_diary_dates),
-    'exercise_count', jsonb_array_length(v_exercise_dates),
-    'scripture_count', jsonb_array_length(v_scripture_dates),
-    'fasting_count', jsonb_array_length(v_fasting_dates)
+    'husband', jsonb_build_object(
+      'exercise_dates', v_h_exercise,
+      'scripture_dates', v_h_scripture,
+      'fasting_dates', v_h_fasting,
+      'exercise_count', jsonb_array_length(v_h_exercise),
+      'scripture_count', jsonb_array_length(v_h_scripture),
+      'fasting_count', jsonb_array_length(v_h_fasting)
+    ),
+    'wife', jsonb_build_object(
+      'exercise_dates', v_w_exercise,
+      'scripture_dates', v_w_scripture,
+      'fasting_dates', v_w_fasting,
+      'exercise_count', jsonb_array_length(v_w_exercise),
+      'scripture_count', jsonb_array_length(v_w_scripture),
+      'fasting_count', jsonb_array_length(v_w_fasting)
+    )
   );
 end;
 $$;
 
 -- 5-3. 말씀 X 토글 (홈 달력에서 날짜 터치) — 결과로 새 상태(true=체크됨)를 반환
-create or replace function daily_toggle_scripture(p_pin text, p_date date)
+--      p_user_name: '세훈'(남편, 기본값) | '민정'(아내)
+drop function if exists daily_toggle_scripture(text, date);
+
+create or replace function daily_toggle_scripture(p_pin text, p_date date, p_user_name text default '세훈')
 returns boolean
 language plpgsql
 security definer
@@ -253,24 +275,28 @@ set search_path = public
 as $$
 declare
   v_exists boolean;
+  v_user text := coalesce(p_user_name, '세훈');
 begin
   perform daily_verify_pin(p_pin);
 
-  select exists(select 1 from daily_scripture_marks where mark_date = p_date and user_name = '세훈')
+  select exists(select 1 from daily_scripture_marks where mark_date = p_date and user_name = v_user)
   into v_exists;
 
   if v_exists then
-    delete from daily_scripture_marks where mark_date = p_date and user_name = '세훈';
+    delete from daily_scripture_marks where mark_date = p_date and user_name = v_user;
     return false;
   else
-    insert into daily_scripture_marks (mark_date, user_name) values (p_date, '세훈');
+    insert into daily_scripture_marks (mark_date, user_name) values (p_date, v_user);
     return true;
   end if;
 end;
 $$;
 
 -- 5-3d. 저녁 금식(오후 8시 이후 금식) X 토글 — 홈 화면 버튼 전용, 결과로 새 상태(true=체크됨)를 반환
-create or replace function daily_toggle_fasting(p_pin text, p_date date default current_date)
+--       p_user_name: '세훈'(남편, 기본값) | '민정'(아내)
+drop function if exists daily_toggle_fasting(text, date);
+
+create or replace function daily_toggle_fasting(p_pin text, p_date date default current_date, p_user_name text default '세훈')
 returns boolean
 language plpgsql
 security definer
@@ -278,31 +304,43 @@ set search_path = public
 as $$
 declare
   v_exists boolean;
+  v_user text := coalesce(p_user_name, '세훈');
 begin
   perform daily_verify_pin(p_pin);
 
-  select exists(select 1 from daily_fasting_marks where mark_date = p_date and user_name = '세훈')
+  select exists(select 1 from daily_fasting_marks where mark_date = p_date and user_name = v_user)
   into v_exists;
 
   if v_exists then
-    delete from daily_fasting_marks where mark_date = p_date and user_name = '세훈';
+    delete from daily_fasting_marks where mark_date = p_date and user_name = v_user;
     return false;
   else
-    insert into daily_fasting_marks (mark_date, user_name) values (p_date, '세훈');
+    insert into daily_fasting_marks (mark_date, user_name) values (p_date, v_user);
     return true;
   end if;
 end;
 $$;
 
--- 5-3b. 미스바(mizpah_readers) 연동: 이명세훈의 말씀 카운팅이 지난 확인 시점보다
---       1 이상 올랐으면 말씀 X 표시를 자동으로 남긴다.
---       (홈 화면 진입/새로고침 시마다 호출되며, 터치로 켜고 끄던 기존 방식은
---        더 이상 쓰지 않는다. 마지막으로 확인한 총량은 daily_settings에 저장.)
+-- 5-3b. 미스바(mizpah_readers) 연동: 지정한 미스바 리더(p_mizpah_name)의 말씀 카운팅이
+--       지난 확인 시점보다 1 이상 올랐으면 해당 사용자(p_user_name)의 말씀 X 표시를
+--       자동으로 남긴다. 남편은 기본값(이명세훈/세훈)으로, 아내는 홈 화면에서
+--       p_mizpah_name='김민정', p_user_name='민정' 으로 별도 호출한다.
+--       (홈 화면 진입/새로고침 시마다 두 사람 몫을 각각 호출하며, 터치로 켜고 끄던
+--        기존 방식은 더 이상 쓰지 않는다. 마지막으로 확인한 총량은 사용자별로
+--        구분된 daily_settings 키에 저장한다 — 남편은 기존 키를 그대로 쓰고,
+--        아내는 이름을 덧붙인 새 키를 써서 두 사람의 동기화 상태가 서로 섞이지 않는다.)
 --       표시할 날짜는 앱을 연 날(p_date)이 아니라 mizpah_readers.updated_at
 --       (실제로 미스바에서 읽음을 기록한 시각, KST 기준 날짜)을 사용한다.
 --       이렇게 해야 미스바에서 읽은 날과 미라클M을 연 날이 다를 때도
 --       실제로 읽은 날짜에 표시가 남는다.
-create or replace function daily_sync_scripture_from_mizpah(p_pin text, p_date date default current_date)
+drop function if exists daily_sync_scripture_from_mizpah(text, date);
+
+create or replace function daily_sync_scripture_from_mizpah(
+  p_pin text,
+  p_date date default current_date,
+  p_mizpah_name text default '이명세훈',
+  p_user_name text default '세훈'
+)
 returns jsonb
 language plpgsql
 security definer
@@ -316,17 +354,21 @@ declare
   v_effective_last_total numeric;
   v_marked boolean := false;
   v_mark_date date;
+  v_key_total text := case when p_user_name = '세훈' then 'mizpah_scripture_last_total'
+                            else 'mizpah_scripture_last_total_' || p_user_name end;
+  v_key_updated text := case when p_user_name = '세훈' then 'mizpah_scripture_last_updated_at'
+                              else 'mizpah_scripture_last_updated_at_' || p_user_name end;
 begin
   perform daily_verify_pin(p_pin);
 
   select total, updated_at into v_current_total, v_current_updated
-    from mizpah_readers where name = '이명세훈';
+    from mizpah_readers where name = p_mizpah_name;
   v_current_total := coalesce(v_current_total, 0);
 
-  select value::numeric into v_last_total from daily_settings where key = 'mizpah_scripture_last_total';
+  select value::numeric into v_last_total from daily_settings where key = v_key_total;
   v_last_total := coalesce(v_last_total, 0);
 
-  select value::timestamptz into v_last_updated from daily_settings where key = 'mizpah_scripture_last_updated_at';
+  select value::timestamptz into v_last_updated from daily_settings where key = v_key_updated;
 
   -- 미스바의 total은 "이번 주 마감하고 초기화"를 누르면 다시 0으로 리셋되는 주간 카운터다.
   -- 그래서 지난 확인 시점보다 total이 줄었다면(리셋이 일어났다면) 비교 기준선을
@@ -343,24 +385,24 @@ begin
      and v_current_updated is not null
      and (v_last_updated is null or v_current_updated > v_last_updated) then
     v_mark_date := (v_current_updated at time zone 'Asia/Seoul')::date;
-    insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, '세훈')
+    insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, p_user_name)
     on conflict (mark_date, user_name) do nothing;
     v_marked := true;
   elsif v_current_total > v_effective_last_total then
     -- updated_at을 알 수 없는 경우에 한해서만 앱을 연 날짜로 대체 표시한다.
     v_mark_date := p_date;
-    insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, '세훈')
+    insert into daily_scripture_marks (mark_date, user_name) values (v_mark_date, p_user_name)
     on conflict (mark_date, user_name) do nothing;
     v_marked := true;
   end if;
 
   insert into daily_settings (key, value)
-  values ('mizpah_scripture_last_total', v_current_total::text)
+  values (v_key_total, v_current_total::text)
   on conflict (key) do update set value = excluded.value, updated_at = now();
 
   if v_current_updated is not null then
     insert into daily_settings (key, value)
-    values ('mizpah_scripture_last_updated_at', v_current_updated::text)
+    values (v_key_updated, v_current_updated::text)
     on conflict (key) do update set value = excluded.value, updated_at = now();
   end if;
 
@@ -661,6 +703,8 @@ $$;
 
 -- 5-13. 운동 기록 저장 + 같은 종목/세트 수 부문 내 순위 계산해서 반환
 --       (크로스핏 1세트 = 푸쉬업 10 / 풀업 5 / 스쿼트 15, 플랭크는 p_exercise_type='plank')
+drop function if exists daily_save_exercise(text, date, int, numeric, jsonb, text, numeric);
+
 create or replace function daily_save_exercise(
   p_pin text,
   p_date date,
@@ -668,7 +712,8 @@ create or replace function daily_save_exercise(
   p_total_seconds numeric,
   p_laps jsonb default '[]'::jsonb,
   p_exercise_type text default 'crossfit',
-  p_distance_km numeric default null
+  p_distance_km numeric default null,
+  p_user_name text default '세훈'
 )
 returns jsonb
 language plpgsql
@@ -683,7 +728,7 @@ begin
   perform daily_verify_pin(p_pin);
 
   insert into daily_exercise_logs (log_date, total_sets, total_seconds, laps, user_name, exercise_type, distance_km)
-  values (p_date, p_total_sets, p_total_seconds, coalesce(p_laps, '[]'::jsonb), '세훈', coalesce(p_exercise_type, 'crossfit'), p_distance_km)
+  values (p_date, p_total_sets, p_total_seconds, coalesce(p_laps, '[]'::jsonb), coalesce(p_user_name, '세훈'), coalesce(p_exercise_type, 'crossfit'), p_distance_km)
   returning id into v_id;
 
   select count(*) + 1 into v_rank
@@ -772,7 +817,7 @@ begin
 
   select coalesce(jsonb_agg(t order by created_at desc), '[]'::jsonb) into v_result
   from (
-    select id, log_date, total_sets, total_seconds, distance_km, laps, created_at
+    select id, log_date, total_sets, total_seconds, distance_km, laps, created_at, user_name
     from daily_exercise_logs
     where log_date = p_date
       and exercise_type = coalesce(p_exercise_type, 'crossfit')
@@ -798,7 +843,7 @@ begin
 
   select coalesce(jsonb_agg(t order by log_date asc, created_at asc), '[]'::jsonb) into v_result
   from (
-    select id, log_date, total_sets, total_seconds, distance_km, created_at
+    select id, log_date, total_sets, total_seconds, distance_km, created_at, user_name
     from daily_exercise_logs
     where log_date >= v_start and log_date < v_end
       and exercise_type = coalesce(p_exercise_type, 'crossfit')
@@ -927,9 +972,9 @@ revoke execute on function daily_verify_pin(text) from public, anon, authenticat
 
 grant execute on function daily_login(text) to anon;
 grant execute on function daily_get_calendar_month(text, int, int) to anon;
-grant execute on function daily_toggle_scripture(text, date) to anon;
-grant execute on function daily_toggle_fasting(text, date) to anon;
-grant execute on function daily_sync_scripture_from_mizpah(text, date) to anon;
+grant execute on function daily_toggle_scripture(text, date, text) to anon;
+grant execute on function daily_toggle_fasting(text, date, text) to anon;
+grant execute on function daily_sync_scripture_from_mizpah(text, date, text, text) to anon;
 grant execute on function daily_upsert_diary(text, date, text) to anon;
 grant execute on function daily_get_diary(text, date) to anon;
 grant execute on function daily_list_diary(text, int, int) to anon;
@@ -942,7 +987,7 @@ grant execute on function daily_get_affirmations(text) to anon;
 grant execute on function daily_admin_list_affirmations(text) to anon;
 grant execute on function daily_upsert_affirmation(text, bigint, text, int, boolean) to anon;
 grant execute on function daily_delete_affirmation(text, bigint) to anon;
-grant execute on function daily_save_exercise(text, date, int, numeric, jsonb, text, numeric) to anon;
+grant execute on function daily_save_exercise(text, date, int, numeric, jsonb, text, numeric, text) to anon;
 grant execute on function daily_list_exercise_records(text, int, text) to anon;
 grant execute on function daily_list_exercise_set_counts(text, text) to anon;
 grant execute on function daily_list_exercise_logs_by_date(text, date, text) to anon;
